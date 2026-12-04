@@ -11,6 +11,9 @@ node_modules/
 *.err
 storage/reports/
 storage/submissions/
+storage/ai-config.json
+.next/
+admin-dashboard-feature-requirements/data/
 .DS_Store
 
 .vercel

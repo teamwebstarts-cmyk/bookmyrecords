@@ -5,6 +5,8 @@
 
 'use strict';
 
+const aiConfigStore = require('./ai-config');
+
 let lastError = null;
 
 function clean(value) {
@@ -15,22 +17,29 @@ function clean(value) {
 }
 
 function getKeys() {
-  return [process.env.AI_API_KEY, process.env.AI_API_KEY_ALT]
+  const saved = aiConfigStore.loadRawConfig();
+  return [saved.apiKey, process.env.AI_API_KEY, process.env.AI_API_KEY_ALT]
     .map(clean)
     .filter((v, i, arr) => v && arr.indexOf(v) === i);
 }
 
 function getAiConfig() {
-  const groqKey = clean(process.env.GROQ_API_KEY);
-  const groqBase = clean(process.env.GROQ_BASE_URL).replace(/\/+$/, '');
-  const useGroq = !!(groqKey && groqBase);
-  const baseUrl = useGroq ? groqBase : clean(process.env.AI_BASE_URL).replace(/\/+$/, '');
-  const model = useGroq
-    ? (clean(process.env.GROQ_MODEL) || 'openai/gpt-oss-120b')
-    : (clean(process.env.AI_MODEL) || 'deepseek-v4.1-flash-free');
-  const keys = useGroq ? [groqKey] : getKeys();
-  const mock = process.env.AI_MOCK_MODE === 'true';
-  return { baseUrl, model, keys, mock, enabled: !mock && !!baseUrl && keys.length > 0, provider: useGroq ? 'groq' : 'configured' };
+  const saved = aiConfigStore.loadRawConfig();
+  const baseUrl = clean(saved.baseUrl).replace(/\/+$/, '');
+  const model = clean(saved.model) || 'deepseek-chat';
+  const keys = getKeys();
+  const mock = !!saved.mockMode;
+  return {
+    baseUrl,
+    model,
+    keys,
+    mock,
+    enabled: !mock && !!baseUrl && keys.length > 0,
+    provider: saved.provider || 'configured',
+    temperature: typeof saved.temperature === 'number' ? saved.temperature : 0.15,
+    maxTokens: typeof saved.maxTokens === 'number' ? saved.maxTokens : 4096,
+    reportStyle: saved.reportStyle || 'detailed',
+  };
 }
 
 function isAiEnabled() {
@@ -74,6 +83,9 @@ async function callAiJson({ system = '', user = '',     timeoutMs = 120000, maxT
   lastError = null;
   let authError = null;
 
+  const effectiveSystem = aiConfigStore.buildEffectiveSystemPrompt(system);
+  const effectiveMaxTokens = cfg.maxTokens || maxTokens;
+
   for (const key of cfg.keys) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -87,11 +99,11 @@ async function callAiJson({ system = '', user = '',     timeoutMs = 120000, maxT
         body: JSON.stringify({
           model: cfg.model,
           messages: [
-            ...(system ? [{ role: 'system', content: system }] : []),
+            ...(effectiveSystem ? [{ role: 'system', content: effectiveSystem }] : []),
             { role: 'user', content: user }
           ],
-          temperature: 0.1,
-          max_tokens: maxTokens,
+          temperature: cfg.temperature,
+          max_tokens: effectiveMaxTokens,
           response_format: { type: 'json_object' }
         }),
         signal: controller.signal
