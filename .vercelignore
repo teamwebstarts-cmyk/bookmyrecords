@@ -1,0 +1,10 @@
+# Vercel Hobby plan allows max 12 serverless functions in /api.
+# All /api/* routes are rewritten to Render (bookmyrecords-api.onrender.com) in vercel.json.
+api/
+storage/
+scripts/
+admin-dashboard-feature-requirements/
+admin-dashboard-feature-requirements.zip
+verify_*.js
+*.md
+*.pdf
