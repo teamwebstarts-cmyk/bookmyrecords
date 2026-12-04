@@ -32,6 +32,8 @@ const healthHandler = require('./api/checkup/health');
 const submitHandler = require('./api/checkup/submit');
 const booking = require('./api/checkup/booking');
 const storage = require('./api/checkup/storage');
+const aiConfigStore = require('./api/checkup/ai-config');
+const aiClient = require('./api/checkup/ai');
 
 // Dependency-free .env loader
 function loadEnvFile() {
@@ -267,6 +269,124 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Server-side AI Report Configuration & Prompt Studio
+  if (pathname === '/api/admin/ai-config') {
+    const provided = String(req.headers['x-admin-token'] || req.headers['authorization'] || '').replace(/^Bearer\s+/i, '');
+    if (provided !== adminPassword) {
+      res.status(401).json({ error: 'Unauthorized', message: 'Valid admin token or password required.' });
+      return;
+    }
+    if (req.method === 'GET') {
+      res.status(200).json({ ok: true, config: aiConfigStore.getPublicConfig() });
+      return;
+    }
+    if (req.method === 'PUT' || req.method === 'POST') {
+      try {
+        const body = await readRequestBody(req);
+        const updated = aiConfigStore.saveConfig(body);
+        res.status(200).json({ ok: true, config: updated });
+      } catch (err) {
+        res.status(500).json({ error: 'Failed to save AI config', message: err.message });
+      }
+      return;
+    }
+  }
+
+  // Test AI Report Generation directly from Admin Panel
+  if (pathname === '/api/admin/ai-config/test' && req.method === 'POST') {
+    const provided = String(req.headers['x-admin-token'] || req.headers['authorization'] || '').replace(/^Bearer\s+/i, '');
+    if (provided !== adminPassword) {
+      res.status(401).json({ error: 'Unauthorized', message: 'Valid admin token or password required.' });
+      return;
+    }
+    const startedAt = Date.now();
+    try {
+      const body = await readRequestBody(req);
+      const sample = {
+        company_name: body.company_name || 'Shreeji Precision Components Pvt Ltd',
+        industry: body.industry || 'Manufacturing & Engineering',
+        turnover_band: body.turnover_band || '₹5 Cr – ₹25 Cr',
+        gst_filing: body.gst_filing || 'Occasionally delayed',
+        bookkeeping: body.bookkeeping || 'Quarterly in Tally, un-reconciled',
+        cash_flow: body.cash_flow || 'Tight receivables (75+ days)',
+        notes: body.notes || 'Seeking bank CC limit expansion and cleaner MIS reporting.',
+      };
+
+      const cfg = aiClient.getAiConfig();
+      const publicCfg = aiConfigStore.getPublicConfig();
+
+      if (cfg.enabled) {
+        const userPrompt = `Generate a ${publicCfg.reportStyle} Indian business health diagnostic JSON report for:\n${JSON.stringify(sample, null, 2)}\nReturn JSON with: overall_score (0-100), category_scores ({financial_health, compliance_readiness, operational_efficiency, growth_readiness}), executive_summary, key_findings (string[]), top_risks (string[]), recommendations ([{title, description, priority}]).`;
+        const aiResult = await aiClient.callAiJson({ user: userPrompt, timeoutMs: 60000 });
+        res.status(200).json({
+          ok: true,
+          mode: 'live_ai',
+          provider: cfg.provider,
+          model: cfg.model,
+          reportStyle: publicCfg.reportStyle,
+          durationMs: Date.now() - startedAt,
+          input: sample,
+          report: aiResult,
+        });
+        return;
+      }
+
+      // Structured preview when Mock Mode is active or no live API key is configured yet
+      const mockReport = {
+        overall_score: 64,
+        category_scores: {
+          financial_health: 58,
+          compliance_readiness: 62,
+          operational_efficiency: 68,
+          growth_readiness: 70,
+        },
+        executive_summary: `[${publicCfg.reportStyle.toUpperCase()} PREVIEW — Model: ${publicCfg.model}] ${sample.company_name} (${sample.industry}, ${sample.turnover_band}) shows solid core demand but faces preventable working-capital drag and statutory compliance exposure. Tightening monthly Tally/GST reconciliation and receivables discipline can unlock bank credit readiness within 60 days.`,
+        key_findings: [
+          `Bookkeeping cadence (${sample.bookkeeping}) delays monthly P&L visibility and bank MIS readiness.`,
+          `GST compliance status (${sample.gst_filing}) increases late-fee and ITC mismatch risk under GSTR-2B.`,
+          `Working capital pressure (${sample.cash_flow}) restricts cash conversion cycle.`,
+        ],
+        top_risks: [
+          'GSTR-1 / GSTR-3B & 2B mismatches may trigger automated GST notices and ITC reversal.',
+          'Un-reconciled books weaken CMA data for CC limit / working capital financing.',
+          'Delayed receivables ageing beyond 60 days strains vendor payments and statutory TDS deposits.',
+        ],
+        recommendations: [
+          {
+            title: 'Move to Monthly Bookkeeping & GSTR-2B Reconciliation',
+            description: 'Close books by the 7th of every month with automated GST/TDS reconciliation to eliminate statutory penalties.',
+            priority: 'High',
+          },
+          {
+            title: 'Implement 13-Week Cash Flow & Receivables Ageing Tracker',
+            description: 'Track top-20 debtors weekly and enforce credit limits to bring DSO under 45 days.',
+            priority: 'High',
+          },
+          {
+            title: 'Virtual CFO & Bank-Ready CMA Preparation',
+            description: 'Prepare investor/bank-grade monthly MIS and CMA projections to support credit limit expansion.',
+            priority: 'Medium',
+          },
+        ],
+        applied_training_guidelines: publicCfg.trainingGuidelines,
+      };
+
+      res.status(200).json({
+        ok: true,
+        mode: 'synthetic_preview',
+        provider: publicCfg.provider,
+        model: publicCfg.model,
+        reportStyle: publicCfg.reportStyle,
+        durationMs: Date.now() - startedAt,
+        input: sample,
+        report: mockReport,
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Test report generation failed', message: err.message });
+    }
+    return;
+  }
+
   // Single report fetch for admin
   const reportMatch = pathname.match(/^\/api\/checkup\/report\/([A-Za-z0-9_-]+)$/);
   if (reportMatch) {
@@ -278,6 +398,45 @@ const server = http.createServer(async (req, res) => {
     const record = await storage.getRecord(reportMatch[1]);
     if (!record) { res.status(404).json({ error: 'Not Found' }); return; }
     res.status(200).json(record);
+    return;
+  }
+
+  // 3.5 Proxy Dashboard routes (/admin, /client, /partner, /portal, /_next) to Next.js Dashboard (port 3000)
+  const DASHBOARD_PORT = parseInt(process.env.DASHBOARD_PORT || '3000', 10);
+  const isDashboardRoute =
+    pathname === '/admin' ||
+    pathname === '/admin.html' ||
+    pathname.startsWith('/admin/') ||
+    pathname === '/client' ||
+    pathname.startsWith('/client/') ||
+    pathname === '/partner' ||
+    pathname.startsWith('/partner/') ||
+    pathname === '/portal' ||
+    pathname.startsWith('/portal/') ||
+    pathname.startsWith('/_next/');
+
+  if (isDashboardRoute) {
+    const targetPath = pathname === '/admin.html' ? '/admin' : req.url;
+    const proxyReq = http.request(
+      {
+        hostname: '127.0.0.1',
+        port: DASHBOARD_PORT,
+        path: targetPath,
+        method: req.method,
+        headers: { ...req.headers, host: `127.0.0.1:${DASHBOARD_PORT}` },
+      },
+      (proxyRes) => {
+        res.writeHead(proxyRes.statusCode || 200, proxyRes.headers);
+        proxyRes.pipe(res);
+      }
+    );
+    proxyReq.on('error', (err) => {
+      console.error('[Dashboard Proxy] Error:', err.message);
+      if (!res.writableEnded) {
+        res.status(502).json({ error: 'Dashboard server unavailable', message: err.message });
+      }
+    });
+    req.pipe(proxyReq);
     return;
   }
 
