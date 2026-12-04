@@ -401,7 +401,8 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // 3.5 Proxy Dashboard routes (/admin, /client, /partner, /portal, /_next) to Next.js Dashboard (port 3000)
+  // 3.5 Proxy Dashboard routes (/admin, /client, /partner, /portal, /api/portal, /_next)
+  // to the Next.js dashboard. DASHBOARD_PORT selects its port (default 3000).
   const DASHBOARD_PORT = parseInt(process.env.DASHBOARD_PORT || '3000', 10);
   const isDashboardRoute =
     pathname === '/admin' ||
@@ -413,10 +414,20 @@ const server = http.createServer(async (req, res) => {
     pathname.startsWith('/partner/') ||
     pathname === '/portal' ||
     pathname.startsWith('/portal/') ||
+    pathname.startsWith('/api/portal/') ||
     pathname.startsWith('/_next/');
 
   if (isDashboardRoute) {
     const targetPath = pathname === '/admin.html' ? '/admin' : req.url;
+    // Optional: when the dashboard runs on its own origin (e.g. local dev on
+    // :3100), redirect instead of proxying — Next dev HMR/hydration is more
+    // reliable over a direct origin.
+    const dashboardOrigin = String(process.env.DASHBOARD_ORIGIN || '').replace(/\/+$/, '');
+    if (dashboardOrigin) {
+      res.writeHead(302, { Location: dashboardOrigin + targetPath });
+      res.end();
+      return;
+    }
     const proxyReq = http.request(
       {
         hostname: '127.0.0.1',

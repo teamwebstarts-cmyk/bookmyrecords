@@ -340,6 +340,40 @@ export default function AiReportsPage() {
       ? selected.pdf.url || `/api/checkup/report/${selected.id || selected.report_id}/pdf`
       : null;
 
+  const selectedOverall =
+    typeof selectedScores.overall_score === "number" ? Math.round(selectedScores.overall_score) : null;
+  const selectedNextActions: string[] = [];
+  if (selectedOverall === null) {
+    selectedNextActions.push("Health score is still pending — re-run the checkup before proposing next steps.");
+  } else if (selectedOverall < 50) {
+    selectedNextActions.push(
+      `Treat the ${selectedOverall}/100 health score as urgent — book a diagnostic call within 48 hours.`,
+    );
+  } else if (selectedOverall < 70) {
+    selectedNextActions.push(
+      `Turn the ${selectedOverall}/100 score into a focused improvement plan for the next weekly check-in.`,
+    );
+  } else {
+    selectedNextActions.push(
+      `Use the ${selectedOverall}/100 score as a benchmark — agree one growth initiative with the client this quarter.`,
+    );
+  }
+  if (selectedRecs.length > 0) {
+    selectedNextActions.push(
+      `Close on the top ${Math.min(2, selectedRecs.length)} recommendation(s) with a clear owner and deadline.`,
+    );
+  }
+  if (selectedRisks.length + selectedFindings.length > 0) {
+    selectedNextActions.push(
+      `Re-verify the ${selectedRisks.length + selectedFindings.length} flagged risk/finding item(s) at the next review.`,
+    );
+  }
+  selectedNextActions.push(
+    selected?.booking?.start_time || selected?.booking?.booked_at
+      ? "Send a pre-meeting brief so the consultation opens with this report's numbers."
+      : "Share the Cal.com booking link to convert this report into a consultation.",
+  );
+
   return (
     <>
       <PageHeader
@@ -1004,6 +1038,17 @@ export default function AiReportsPage() {
                 </div>
               </div>
             )}
+
+            <div>
+              <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Next best actions
+              </h4>
+              <ol className="list-decimal space-y-1.5 rounded-xl border border-brand-100 bg-brand-50/70 p-4 pl-8 text-slate-700 marker:font-semibold marker:text-brand">
+                {selectedNextActions.map((action, i) => (
+                  <li key={i}>{action}</li>
+                ))}
+              </ol>
+            </div>
 
             <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
               {selectedPdfUrl && (
