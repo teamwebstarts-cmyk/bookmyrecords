@@ -5,6 +5,25 @@ const rootDir = process.cwd();
 const files = fs.readdirSync(rootDir);
 const htmlFiles = files.filter(f => f.endsWith('.html'));
 
+/**
+ * Resolve an internal href to a real file on disk.
+ *
+ * The site ships clean, extensionless URLs (e.g. "/about" -> about.html,
+ * "/#our-services" -> index.html). Older assertions assumed ".html" links,
+ * so resolve in this order: exact path, path + ".html", directory index.
+ * Returns the absolute path of the matched file, or null when nothing matches.
+ */
+function resolveLocalHref(rawTarget) {
+  const pathOnly = rawTarget.split('?')[0].split('#')[0].replace(/^\//, '');
+  const basePath = pathOnly ? path.resolve(rootDir, pathOnly) : path.join(rootDir, 'index.html');
+
+  if (fs.existsSync(basePath) && fs.statSync(basePath).isFile()) return basePath;
+  if (fs.existsSync(basePath + '.html')) return basePath + '.html';
+  const indexPath = path.join(basePath, 'index.html');
+  if (fs.existsSync(indexPath)) return indexPath;
+  return null;
+}
+
 console.log(`Found ${htmlFiles.length} HTML files to inspect:`);
 htmlFiles.forEach(f => console.log(`  - ${f}`));
 
@@ -77,12 +96,10 @@ for (const file of htmlFiles) {
       continue;
     }
 
-    // Strip URL query parameters (e.g. ?service=cfo)
-    const filePathOnly = rawTarget.split('?')[0];
-
-    const resolved = path.resolve(rootDir, filePathOnly);
-    if (!fs.existsSync(resolved)) {
-      console.error(`[FAIL] Broken link in ${file}: target "${rawTarget}" (file "${filePathOnly}") does not exist on disk!`);
+    // Clean URLs are the norm: resolve query/fragment-free paths and ".html" fallbacks.
+    const resolved = resolveLocalHref(rawTarget);
+    if (!resolved) {
+      console.error(`[FAIL] Broken link in ${file}: target "${rawTarget}" does not resolve to any file on disk!`);
       errors++;
     }
   }
@@ -148,16 +165,16 @@ console.log('\n[CHECK 7] Checking Core Service Triad in index.html...');
 const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
 const triadChecks = [
   { name: 'Business Health Checkup Card', str: 'Business Health Checkup' },
-  { name: 'Checkup Query CTA', str: 'contact.html?service=checkup' },
+  { name: 'Checkup Query CTA', str: '/contact?service=checkup' },
   { name: 'Business Health Diagnostic Card', str: 'Business Health Diagnostic' },
-  { name: 'Diagnostic Query CTA', str: 'contact.html?service=diagnostic' },
+  { name: 'Diagnostic Query CTA', str: '/contact?service=diagnostic' },
   { name: 'Hands-on Consulting Card', str: 'Hands-on Consulting' },
-  { name: 'Consulting Query CTA', str: 'contact.html?service=consulting' },
-  { name: 'Business Registration in Slider', str: 'business-registration.html' },
-  { name: 'Accounting Outsourcing in Slider', str: 'accounting-outsourcing.html' },
-  { name: 'Taxation in Slider', str: 'taxation.html' },
-  { name: 'IPR in Slider', str: 'ipr-registration.html' },
-  { name: 'Loan Financing in Slider', str: 'loan-financing.html' }
+  { name: 'Consulting Query CTA', str: '/contact?service=consulting' },
+  { name: 'Business Registration in Slider', str: '/business-registration' },
+  { name: 'Accounting Outsourcing in Slider', str: '/accounting-outsourcing' },
+  { name: 'Taxation in Slider', str: '/taxation' },
+  { name: 'IPR in Slider', str: '/ipr-registration' },
+  { name: 'Loan Financing in Slider', str: '/loan-financing' }
 ];
 
 for (const check of triadChecks) {
