@@ -21,39 +21,39 @@
     },
     {
       "source": "/_next/:match*",
-      "destination": "https://bookmyrecords-api.onrender.com/_next/:match*"
+      "destination": "https://dashboard-indol-eta-23.vercel.app/_next/:match*"
     },
     {
       "source": "/admin",
-      "destination": "https://bookmyrecords-api.onrender.com/admin"
+      "destination": "https://dashboard-indol-eta-23.vercel.app/admin"
     },
     {
       "source": "/admin/:match*",
-      "destination": "https://bookmyrecords-api.onrender.com/admin/:match*"
+      "destination": "https://dashboard-indol-eta-23.vercel.app/admin/:match*"
     },
     {
       "source": "/client",
-      "destination": "https://bookmyrecords-api.onrender.com/client"
+      "destination": "https://dashboard-indol-eta-23.vercel.app/client"
     },
     {
       "source": "/client/:match*",
-      "destination": "https://bookmyrecords-api.onrender.com/client/:match*"
+      "destination": "https://dashboard-indol-eta-23.vercel.app/client/:match*"
     },
     {
       "source": "/partner",
-      "destination": "https://bookmyrecords-api.onrender.com/partner"
+      "destination": "https://dashboard-indol-eta-23.vercel.app/partner"
     },
     {
       "source": "/partner/:match*",
-      "destination": "https://bookmyrecords-api.onrender.com/partner/:match*"
+      "destination": "https://dashboard-indol-eta-23.vercel.app/partner/:match*"
     },
     {
       "source": "/portal",
-      "destination": "https://bookmyrecords-api.onrender.com/portal"
+      "destination": "https://dashboard-indol-eta-23.vercel.app/portal"
     },
     {
       "source": "/portal/:match*",
-      "destination": "https://bookmyrecords-api.onrender.com/portal/:match*"
+      "destination": "https://dashboard-indol-eta-23.vercel.app/portal/:match*"
     }
   ],
   "headers": [
