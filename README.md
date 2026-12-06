@@ -64,19 +64,27 @@ One dependency is required for server-side PDF generation: `npm install` (only `
 ## Portal deployment (Vercel + Render)
 
 The marketing pages are static, but `/admin`, `/client`, `/partner` and `/portal` are served by the
-Next.js app in `dashboard/`. Both hosts run the same `server.js`, which starts that app and proxies
-the portal routes to it — no separate dashboard service is needed.
+Next.js app in `dashboard/`. That app has its own Vercel project, because a Next.js production build
+does not reliably fit in a small Render instance.
 
 | Host | What happens |
 |------|--------------|
-| **Render** (`bookmyrecords-api`) | `npm install` runs the `postinstall` hook → `scripts/build-dashboard.js` builds `dashboard/`. `npm start` runs `server.js`, which starts the portal on `DASHBOARD_PORT` (3100) and proxies to it. |
-| **Vercel** (`bookmyrecords`) | `dashboard/` and `scripts/build-dashboard.js` behaviour are build-excluded; `vercel.json` rewrites `/admin`, `/client`, `/partner`, `/portal`, `/api/*` and `/_next/*` to the Render service. |
+| **Vercel** (`bookmyrecords`, `bookmyrecords-ehei`) | Static site only. `vercel.json` rewrites `/api/*` to Render and `/admin`, `/client`, `/partner`, `/portal`, `/_next/*` to the dashboard project. |
+| **Vercel** (`dashboard`) | The Next.js portal itself. Deploy it from the `dashboard/` directory; `next.config.ts` proxies `/api/admin/*` and `/api/checkup/*` back to Render. |
+| **Render** (`bookmyrecords-api`) | The JSON API, stored reports and PDFs. Runs `server.js` via `npm start`. |
 
-`render.yaml` is the Blueprint for the Render service. Local development:
+The current dashboard URL is `https://dashboard-indol-eta-23.vercel.app`. If it changes, update the
+five `vercel.json` rewrites in the static site.
+
+`server.js` can still serve the portal from the same process (that is what the `postinstall` build in
+`scripts/build-dashboard.js` is for), so a single-host deployment keeps working where memory allows.
+`render.yaml` describes that combined setup.
+
+Local development:
 
 ```powershell
-npm install          # also builds dashboard/
-node server.js       # http://localhost:8765/admin
+node server.js                              # static site + API on :8765
+cd dashboard; npm run dev                   # portal on :3000
 ```
 
 `DASHBOARD_AUTOSTART=0` stops `server.js` from starting the portal (use it when running the portal
