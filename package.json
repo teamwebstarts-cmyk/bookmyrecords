@@ -6,7 +6,6 @@
   "scripts": {
     "start": "node server.js",
     "postinstall": "node scripts/build-dashboard.js",
-    "build": "node scripts/build-dashboard.js",
     "build:dashboard": "npm --prefix dashboard ci --include=dev && npm --prefix dashboard run build",
     "test": "node tests/verify_m2.js && node tests/verify_m3.js && node tests/verify_m4.js && node tests/verify_e2e.js && node tests/verify_ai_flow.js && node tests/test-chatbot.js",
     "test:live": "node tests/verify_ai_flow.js --live",
