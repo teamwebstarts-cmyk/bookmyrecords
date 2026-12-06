@@ -17,7 +17,10 @@ const TMP = path.join(ROOT, '.tmp-smoke-ai-flow');
 
 function envFromDotEnv() {
   const out = {};
-  const text = fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+  const envPath = path.join(ROOT, '.env');
+  // .env is optional: CI and clean checkouts run with process.env only.
+  if (!fs.existsSync(envPath)) return out;
+  const text = fs.readFileSync(envPath, 'utf8');
   for (const line of text.split(/\r?\n/)) {
     const t = line.trim();
     if (!t || t.startsWith('#')) continue;

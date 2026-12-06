@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PATTERN = re.compile(
-    r"""(?:src|href)=["'](assets/[^"'#?]+)|url\((?:["'])?(assets/[^"'#?)]+)"""
+    r"""(?:src|href)=["'](/assets/[^"'#?]+)|url\((?:["'])?(/assets/[^"'#?)]+)"""
 )
 
 
@@ -19,15 +19,22 @@ def refs_in(html_path: Path) -> set[str]:
     return found
 
 
+def page_files() -> list[Path]:
+    """Public markup lives in pages/, with index.html kept at the root."""
+    home = ROOT / "index.html"
+    pages = sorted((ROOT / "pages").glob("*.html")) if (ROOT / "pages").is_dir() else []
+    return ([home] if home.is_file() else []) + pages
+
+
 def main() -> int:
-    pages = sorted(ROOT.glob("*.html"))
+    pages = page_files()
     if not pages:
-        print("No HTML files at repo root.")
+        print("No HTML pages found (looked in . and pages/).")
         return 1
     failed = False
     for page in pages:
         refs = sorted(refs_in(page))
-        missing = [r for r in refs if not (ROOT / r).is_file()]
+        missing = [r for r in refs if not (ROOT / r.lstrip("/")).is_file()]
         print(f"\n{page.name}: {len(refs)} refs, {len(missing)} missing")
         for r in refs:
             mark = "MISSING" if r in missing else "ok"

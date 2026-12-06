@@ -60,6 +60,39 @@ const DASHBOARD_PORT = parseInt(process.env.DASHBOARD_PORT || '3100', 10);
 const DASHBOARD_DIR = path.join(__dirname, 'dashboard');
 const DASHBOARD_NEXT_BIN = path.join(DASHBOARD_DIR, 'node_modules', 'next', 'dist', 'bin', 'next');
 
+// Public page markup lives in pages/ so the repo root stays readable. The home
+// page and the static assets stay at the root because they are served from "/".
+const PAGES_DIR = 'pages';
+
+/**
+ * Maps a request pathname to a file path relative to PUBLIC_DIR.
+ *
+ *   /               -> index.html
+ *   /about          -> pages/about.html
+ *   /assets/js/x.js -> assets/js/x.js
+ *   /about.html     -> pages/about.html  (the caller redirects the .html form away first)
+ */
+function resolvePublicPath(pathname) {
+  const trimmed = pathname.replace(/^\/+/, '');
+
+  if (!trimmed) {
+    return 'index.html';
+  }
+
+  // Serve the file exactly when the request already carries an extension,
+  // except for .html, which belongs to the pages folder.
+  const extension = path.extname(trimmed);
+  if (extension && extension !== '.html') {
+    return trimmed;
+  }
+
+  if (extension === '.html') {
+    return path.posix.join(PAGES_DIR, trimmed);
+  }
+
+  return path.posix.join(PAGES_DIR, `${trimmed}.html`);
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -463,21 +496,16 @@ const server = http.createServer(async (req, res) => {
   const requestQuery = parsedUrl.search || '';
   if (pathname.endsWith('.html') && !pathname.startsWith('/api/')) {
     const without = pathname.slice(0, -5) || '/index';
-    const location = (without === '/index' ? '/' : without) + requestQuery;
+    // /index.html and /pages/<page>.html both collapse to their clean form.
+    const cleanPath = without.replace(/^\/pages\//, '/');
+    const location = (cleanPath === '/index' ? '/' : cleanPath) + requestQuery;
     res.writeHead(301, { Location: location, 'Cache-Control': 'no-store' });
     res.end();
     return;
   }
 
-  let relativePath;
-  if (pathname === '/' || pathname === '') {
-    relativePath = 'index.html';
-  } else if (path.extname(pathname)) {
-    relativePath = pathname.replace(/^\//, '');
-  } else {
-    const segment = pathname.replace(/^\//, '');
-    relativePath = segment.startsWith('assets/') ? segment : `${segment}.html`;
-  }
+  // Public pages live in pages/, the home page and assets/ stay at the root.
+  const relativePath = resolvePublicPath(pathname);
 
   let safePath = path.normalize(path.join(PUBLIC_DIR, relativePath));
   if (safePath !== PUBLIC_DIR && !safePath.startsWith(PUBLIC_DIR + path.sep)) {

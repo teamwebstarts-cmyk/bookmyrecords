@@ -54,6 +54,10 @@
     {
       "source": "/portal/:match*",
       "destination": "https://dashboard-indol-eta-23.vercel.app/portal/:match*"
+    },
+    {
+      "source": "/:page",
+      "destination": "/pages/:page.html"
     }
   ],
   "headers": [

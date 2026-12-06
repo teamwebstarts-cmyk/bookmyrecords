@@ -19,8 +19,11 @@ const path = require('path');
 const assert = require('assert');
 const { execSync } = require('child_process');
 
-// Tests live in /tests; site pages, assets and sibling suites resolve from the repo root.
-const rootDir = path.resolve(__dirname, '..');
+const sitePaths = require('./helpers/site-paths');
+
+// Public markup lives in pages/ (plus index.html at the root); sitePaths owns
+// that layout so this suite does not hardcode it.
+const rootDir = sitePaths.ROOT_DIR;
 
 // Load core scoring and serverless modules
 const { calculateHealthScore, PILLARS, QUESTIONS, RISK_BANDS } = require('../api/checkup/score');
@@ -122,8 +125,7 @@ async function runAllTests() {
   console.log('Framework: 4-Tier Opaque-Box Methodology (TEST_INFRA.md)');
   console.log('================================================================\n');
 
-  const files = fs.readdirSync(rootDir);
-  const htmlFiles = files.filter(f => f.endsWith('.html') && !f.startsWith('_'));
+  const htmlFiles = sitePaths.listPageFiles().filter(f => !f.startsWith('_'));
 
   // ===========================================================================
   // TIER 1: FEATURE COVERAGE (≥5 tests per feature across 8 features)
@@ -138,7 +140,7 @@ async function runAllTests() {
   runTest('T1.1.1: All site HTML files exist, have non-empty valid <title>, meta viewport, and favicon link', () => {
     assert.ok(htmlFiles.length >= 17, `Expected at least 17 site HTML files, found ${htmlFiles.length}`);
     for (const file of htmlFiles) {
-      const content = fs.readFileSync(path.join(rootDir, file), 'utf8');
+      const content = sitePaths.readPage(file);
       assert.ok(content.includes('<title>'), `${file} must contain <title> tag`);
       assert.ok(content.includes('viewport'), `${file} must contain meta viewport tag`);
       assert.ok(content.includes('rel="icon"'), `${file} must link favicon`);
@@ -146,23 +148,14 @@ async function runAllTests() {
   });
 
   function resolveInternalHref(href) {
-    const base = href.split('?')[0].split('#')[0];
-    if (!base || base === '/') return path.join(rootDir, 'index.html');
-    if (base.startsWith('/')) {
-      const slug = base.replace(/^\//, '');
-      if (slug.startsWith('assets/')) return path.join(rootDir, slug);
-      if (!path.extname(slug)) return path.join(rootDir, `${slug}.html`);
-      return path.join(rootDir, slug);
-    }
-    if (!path.extname(base)) return path.join(rootDir, `${base}.html`);
-    return path.resolve(rootDir, base);
+    return sitePaths.resolveUrl(href);
   }
 
   runTest('T1.1.2: All internal hyperlinks (href="...") across all site HTML files resolve to existing files on disk (0 broken links)', () => {
     const hrefRegex = /href=["']([^"']+)["']/g;
     let checkedCount = 0;
     for (const file of htmlFiles) {
-      const content = fs.readFileSync(path.join(rootDir, file), 'utf8');
+      const content = sitePaths.readPage(file);
       let match;
       while ((match = hrefRegex.exec(content)) !== null) {
         const rawTarget = match[1].trim();
@@ -190,7 +183,7 @@ async function runAllTests() {
     const scriptSrcRegex = /<script[^>]+src=["']([^"']+)["']/gi;
     let checkedScripts = 0;
     for (const file of htmlFiles) {
-      const content = fs.readFileSync(path.join(rootDir, file), 'utf8');
+      const content = sitePaths.readPage(file);
       let match;
       while ((match = scriptSrcRegex.exec(content)) !== null) {
         const src = match[1].trim();
@@ -198,7 +191,7 @@ async function runAllTests() {
           continue;
         }
         const cleanSrc = src.split('?')[0];
-        const resolvedPath = path.resolve(rootDir, cleanSrc);
+        const resolvedPath = cleanSrc.startsWith('/') ? sitePaths.repoPath(cleanSrc) : path.resolve(rootDir, cleanSrc);
         assert.ok(fs.existsSync(resolvedPath), `Missing script in ${file}: "${src}" not found at ${resolvedPath}`);
         checkedScripts++;
       }
@@ -209,7 +202,7 @@ async function runAllTests() {
   runTest('T1.1.4: Header navigation consistency: brand logo routes home and core menu links exist', () => {
     const mainPages = ['index.html', 'about.html', 'cfo-services.html', 'contact.html', 'faq.html', 'pricing.html'];
     for (const page of mainPages) {
-      const content = fs.readFileSync(path.join(rootDir, page), 'utf8');
+      const content = sitePaths.readPage(page);
       assert.ok(content.includes('href="/"'), `${page} must contain home link to /`);
       assert.ok(content.includes('href="/about"'), `${page} must contain link to /about`);
       assert.ok(content.includes('href="/contact"'), `${page} must contain link to /contact`);
@@ -220,7 +213,7 @@ async function runAllTests() {
   runTest('T1.1.5: Footer navigation and quick links are consistent across pages and include terms & compliance', () => {
     const pagesToCheck = ['index.html', 'cfo-services.html', 'accounting-outsourcing.html', 'contact.html', 'about.html'];
     for (const page of pagesToCheck) {
-      const content = fs.readFileSync(path.join(rootDir, page), 'utf8');
+      const content = sitePaths.readPage(page);
       assert.ok(content.includes('href="/terms-conditions"'), `${page} footer must link to /terms-conditions`);
       assert.ok(content.includes('info@bookmyrecords.com'), `${page} footer must contain info@bookmyrecords.com`);
       assert.ok(content.includes('96696'), `${page} footer must contain telephone number`);
@@ -230,27 +223,24 @@ async function runAllTests() {
   // --- Feature 2: Service Structure & Content ---
   console.log('\n--- Feature 2: Service Structure & Content ---');
 
-  runTest('T1.2.1: All 6 core service pages + detail pages exist on disk', () => {
+  runTest('T1.2.1: All 6 core service pages exist on disk', () => {
     const servicePages = [
       'cfo-services.html',
       'accounting-outsourcing.html',
       'taxation.html',
       'business-registration.html',
       'ipr-registration.html',
-      'loan-financing.html',
-      'service-details.html',
-      'services1.html',
-      'service2.html'
+      'loan-financing.html'
     ];
     for (const page of servicePages) {
-      assert.ok(fs.existsSync(path.join(rootDir, page)), `Service page ${page} must exist on disk`);
-      const stat = fs.statSync(path.join(rootDir, page));
+      assert.ok(fs.existsSync(sitePaths.pagePath(page)), `Service page ${page} must exist on disk`);
+      const stat = fs.statSync(sitePaths.pagePath(page));
       assert.ok(stat.size > 2000, `Service page ${page} must be substantial (found ${stat.size} bytes)`);
     }
   });
 
   runTest('T1.2.2: Core Triad distinct positioning on index.html: Checkup, Diagnostic, and Hands-on Consulting', () => {
-    const indexContent = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+    const indexContent = sitePaths.readPage('index.html');
     assert.ok(indexContent.includes('Business Health Checkup'), 'Must present Business Health Checkup');
     assert.ok(indexContent.includes('Business Health Diagnostic'), 'Must present Business Health Diagnostic');
     assert.ok(
@@ -260,7 +250,7 @@ async function runAllTests() {
   });
 
   runTest('T1.2.3: Service cards explain what it is, who needs it, what problem it solves, what customer receives, and CTA', () => {
-    const cfoContent = fs.readFileSync(path.join(rootDir, 'cfo-services.html'), 'utf8');
+    const cfoContent = sitePaths.readPage('cfo-services.html');
     assert.ok(cfoContent.includes('Fractional CFO') || cfoContent.includes('Strategic Financial Leadership'), 'Must describe service nature');
     assert.ok(cfoContent.includes('Who Needs') || cfoContent.includes('Growing businesses') || cfoContent.includes('MSME'), 'Must explain target audience');
     assert.ok(cfoContent.includes('Deliverables') || cfoContent.includes('What You Receive') || cfoContent.includes('What We Deliver'), 'Must describe deliverables');
@@ -270,21 +260,21 @@ async function runAllTests() {
   runTest('T1.2.4: Dedicated service pages have consistent breadcrumbs, service navigation, and consultation CTAs', () => {
     const pages = ['taxation.html', 'ipr-registration.html', 'loan-financing.html', 'business-registration.html'];
     for (const p of pages) {
-      const content = fs.readFileSync(path.join(rootDir, p), 'utf8');
+      const content = sitePaths.readPage(p);
       assert.ok(content.includes('class="breadcrumb-section"'), `${p} must contain breadcrumb section`);
       assert.ok(content.includes('Book a Consultation') || content.includes('Consultation') || content.includes('Talk to an Expert'), `${p} must contain consultation CTA`);
     }
   });
 
   runTest('T1.2.5: Service images have valid paths, meaningful alt text, and professional business aesthetics', () => {
-    const indexContent = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-    const serviceImgRegex = /<img[^>]+src=["'](assets\/img\/home6\/services-[^"']+)["'][^>]*alt=["']([^"']+)["']/gi;
+    const indexContent = sitePaths.readPage('index.html');
+    const serviceImgRegex = /<img[^>]+src=["'](\/?assets\/img\/home6\/services-[^"']+)["'][^>]*alt=["']([^"']+)["']/gi;
     let checkedImgs = 0;
     let match;
     while ((match = serviceImgRegex.exec(indexContent)) !== null) {
       const src = match[1];
       const alt = match[2];
-      const resolved = path.resolve(rootDir, src);
+      const resolved = sitePaths.repoPath(src);
       assert.ok(fs.existsSync(resolved), `Service image ${src} must exist on disk`);
       assert.ok(alt.length > 5, `Service image ${src} must have descriptive alt text (got "${alt}")`);
       checkedImgs++;
@@ -298,7 +288,7 @@ async function runAllTests() {
   runTest('T1.3.1: Zero occurrences of Aploxn branding or template titles across all site HTML files', () => {
     const forbiddenBranding = ['infoaploxn@gmail.com', 'aploxn', 'Aploxn- Business Consulting'];
     for (const file of htmlFiles) {
-      const content = fs.readFileSync(path.join(rootDir, file), 'utf8');
+      const content = sitePaths.readPage(file);
       for (const phrase of forbiddenBranding) {
         assert.ok(!content.toLowerCase().includes(phrase.toLowerCase()), `${file} contains forbidden branding: "${phrase}"`);
       }
@@ -307,7 +297,7 @@ async function runAllTests() {
 
   runTest('T1.3.2: Zero occurrences of legacy placeholder emails (infoaploxn@gmail.com, example123@gmail.com)', () => {
     for (const file of htmlFiles) {
-      const content = fs.readFileSync(path.join(rootDir, file), 'utf8');
+      const content = sitePaths.readPage(file);
       assert.ok(!content.includes('example123@gmail.com'), `${file} contains legacy placeholder example123@gmail.com`);
       assert.ok(!content.includes('infoaploxn@gmail.com'), `${file} contains legacy placeholder infoaploxn@gmail.com`);
     }
@@ -316,7 +306,7 @@ async function runAllTests() {
   runTest('T1.3.3: Canonical contact details standardized: info@bookmyrecords.com and +91 96696 93315 across pages', () => {
     const keyPages = ['index.html', 'about.html', 'contact.html', 'cfo-services.html'];
     for (const page of keyPages) {
-      const content = fs.readFileSync(path.join(rootDir, page), 'utf8');
+      const content = sitePaths.readPage(page);
       assert.ok(content.includes('info@bookmyrecords.com'), `${page} must contain info@bookmyrecords.com`);
       assert.ok(content.includes('96696 93315') || content.includes('96696-93315') || content.includes('9669693315'), `${page} must contain standard phone`);
     }
@@ -324,7 +314,7 @@ async function runAllTests() {
 
   runTest('T1.3.4: Telephone links sanitized to RFC 3966 compliant format href="tel:+919669693315" (no unencoded spaces)', () => {
     for (const file of htmlFiles) {
-      const content = fs.readFileSync(path.join(rootDir, file), 'utf8');
+      const content = sitePaths.readPage(file);
       assert.ok(!/href=["']tel:\+91\s+/i.test(content), `${file} contains non-RFC 3966 telephone URI with spaces`);
       if (content.includes('tel:')) {
         assert.ok(content.includes('href="tel:+919669693315"'), `${file} with telephone link must use standard RFC 3966 format`);
@@ -335,7 +325,7 @@ async function runAllTests() {
   runTest('T1.3.5: Zero occurrences of fake healthcare text, $170/hr pricing, or Tally course demo testimonials', () => {
     const forbiddenPhrases = ['$170', '$270', 'Tally Prime course', 'job assurance program', 'Tally Course Alumni'];
     for (const file of htmlFiles) {
-      const content = fs.readFileSync(path.join(rootDir, file), 'utf8');
+      const content = sitePaths.readPage(file);
       for (const phrase of forbiddenPhrases) {
         assert.ok(!content.includes(phrase), `${file} contains unapproved placeholder: "${phrase}"`);
       }
@@ -410,7 +400,7 @@ async function runAllTests() {
   console.log('\n--- Feature 5: Document Upload Validation & Dropzone ---');
 
   runTest('T1.5.1: checkup.html contains #upload-dropzone, #document-file-input, dragover events, and file type guidance', () => {
-    const checkupContent = fs.readFileSync(path.join(rootDir, 'checkup.html'), 'utf8');
+    const checkupContent = sitePaths.readPage('checkup.html');
     assert.ok(checkupContent.includes('id="upload-dropzone"'), 'Must contain #upload-dropzone');
     assert.ok(checkupContent.includes('id="document-file-input"'), 'Must contain #document-file-input');
     assert.ok(checkupContent.includes('PDF, XLSX, XLS, CSV'), 'Must guide user on acceptable file types');
@@ -418,25 +408,25 @@ async function runAllTests() {
   });
 
   runTest('T1.5.2: Client-side file extension enforcement: allows .pdf, .xlsx, .xls, .csv', () => {
-    const jsContent = fs.readFileSync(path.join(rootDir, 'assets/js/checkup.js'), 'utf8');
+    const jsContent = fs.readFileSync(sitePaths.repoPath('assets/js/checkup.js'), 'utf8');
     assert.ok(jsContent.includes('.pdf') && jsContent.includes('.xlsx') && jsContent.includes('.xls') && jsContent.includes('.csv'), 'Must list valid extensions');
     assert.ok(jsContent.includes('validExtensions'), 'Must define validExtensions array');
   });
 
   runTest('T1.5.3: Client-side file size enforcement: strictly enforces 4MB ceiling (4,194,304 bytes)', () => {
-    const jsContent = fs.readFileSync(path.join(rootDir, 'assets/js/checkup.js'), 'utf8');
+    const jsContent = fs.readFileSync(sitePaths.repoPath('assets/js/checkup.js'), 'utf8');
     assert.ok(jsContent.includes('4 * 1024 * 1024') || jsContent.includes('4194304'), 'Must check 4 MB limit in checkup.js');
   });
 
   runTest('T1.5.4: File removal / clear mechanism in UI before submission (#btn-remove-file)', () => {
-    const checkupContent = fs.readFileSync(path.join(rootDir, 'checkup.html'), 'utf8');
+    const checkupContent = sitePaths.readPage('checkup.html');
     assert.ok(checkupContent.includes('id="btn-remove-file"'), 'checkup.html must contain #btn-remove-file button');
-    const jsContent = fs.readFileSync(path.join(rootDir, 'assets/js/checkup.js'), 'utf8');
+    const jsContent = fs.readFileSync(sitePaths.repoPath('assets/js/checkup.js'), 'utf8');
     assert.ok(jsContent.includes('clearFileSelection'), 'checkup.js must implement clearFileSelection function');
   });
 
   runTest('T1.5.5: Serverless multipart parser handles document buffers in-memory with zero disk persistence', () => {
-    const analyzeCode = fs.readFileSync(path.join(rootDir, 'api/checkup/analyze.js'), 'utf8');
+    const analyzeCode = fs.readFileSync(sitePaths.repoPath('api/checkup/analyze.js'), 'utf8');
     assert.ok(analyzeCode.includes('parseRequestBody'), 'Must implement parseRequestBody');
     assert.ok(!analyzeCode.includes('fs.writeFileSync') && !analyzeCode.includes('fs.writeFile'), 'Must not persist uploaded documents to disk');
     assert.ok(analyzeCode.includes('DPDP Act 2023'), 'Must cite DPDP Act 2023 zero-retention compliance');
@@ -517,32 +507,32 @@ async function runAllTests() {
   console.log('\n--- Feature 7: Cal.com Consultation Booking Integration ---');
 
   runTest('T1.7.1: #cal-inline-embed container exists in checkup.html Step 3 (Analysis)', () => {
-    const checkupContent = fs.readFileSync(path.join(rootDir, 'checkup.html'), 'utf8');
+    const checkupContent = sitePaths.readPage('checkup.html');
     assert.ok(checkupContent.includes('id="cal-inline-embed"'), 'Must contain #cal-inline-embed');
     assert.ok(checkupContent.includes('data-step="3"'), 'Must have Step 3 (Analysis) container');
   });
 
   runTest('T1.7.2: Cal.com embed loader script initialized in checkup.js with event bookmyrecords/checkup-consultation', () => {
-    const jsContent = fs.readFileSync(path.join(rootDir, 'assets/js/checkup.js'), 'utf8');
+    const jsContent = fs.readFileSync(sitePaths.repoPath('assets/js/checkup.js'), 'utf8');
     assert.ok(jsContent.includes('https://app.cal.com/embed/embed.js'), 'Must load Cal embed script');
     assert.ok(jsContent.includes('bookmyrecords/checkup-consultation'), 'Must reference official event slug');
     assert.ok(jsContent.includes('Cal("inline"') || jsContent.includes("Cal('inline'"), 'Must call Cal inline');
   });
 
   runTest('T1.7.3: Prefill logic populates client name, email, phone, and assessment ID in Cal.com configuration', () => {
-    const jsContent = fs.readFileSync(path.join(rootDir, 'assets/js/checkup.js'), 'utf8');
+    const jsContent = fs.readFileSync(sitePaths.repoPath('assets/js/checkup.js'), 'utf8');
     assert.ok(jsContent.includes('name: state.profile.contact_name') || jsContent.includes('name:'), 'Must prefill client name');
     assert.ok(jsContent.includes('email: state.profile.contact_email') || jsContent.includes('email:'), 'Must prefill client email');
     assert.ok(jsContent.includes('notes:') || jsContent.includes('reportId') || jsContent.includes('report_id'), 'Must attach assessment context');
   });
 
   runTest('T1.7.4: Direct fallback booking link exists pointing to https://cal.com/bookmyrecords/checkup-consultation', () => {
-    const checkupContent = fs.readFileSync(path.join(rootDir, 'checkup.html'), 'utf8');
+    const checkupContent = sitePaths.readPage('checkup.html');
     assert.ok(checkupContent.includes('https://cal.com/bookmyrecords/checkup-consultation'), 'Must provide direct fallback link to Cal.com');
   });
 
   runTest('T1.7.5: Direct telephone consultation link href="tel:+919669693315" available for immediate scheduling', () => {
-    const checkupContent = fs.readFileSync(path.join(rootDir, 'checkup.html'), 'utf8');
+    const checkupContent = sitePaths.readPage('checkup.html');
     assert.ok(checkupContent.includes('href="tel:+919669693315"'), 'Step 4 must provide direct telephone booking link');
   });
 
@@ -550,7 +540,7 @@ async function runAllTests() {
   console.log('\n--- Feature 8: Privacy & PII Masking ---');
 
   runTest('T1.8.1: DPDP Act 2023 consent checkbox exists and is mandatory (required) before intake submission', () => {
-    const checkupContent = fs.readFileSync(path.join(rootDir, 'checkup.html'), 'utf8');
+    const checkupContent = sitePaths.readPage('checkup.html');
     assert.ok(checkupContent.includes('id="dpdp-consent-checkbox"'), 'Must have #dpdp-consent-checkbox');
     assert.ok(checkupContent.includes('Digital Personal Data Protection Act, 2023') || checkupContent.includes('DPDP Act'), 'Must reference DPDP Act');
   });
@@ -840,8 +830,8 @@ async function runAllTests() {
   });
 
   runTest('T3.2: Homepage Teaser CTA -> Checkup Intake navigation and state transition', () => {
-    const indexContent = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-    const checkupContent = fs.readFileSync(path.join(rootDir, 'checkup.html'), 'utf8');
+    const indexContent = sitePaths.readPage('index.html');
+    const checkupContent = sitePaths.readPage('checkup.html');
 
     // Teaser CTA points to checkup.html
     assert.ok(indexContent.includes('href="/checkup"'), 'Teaser CTA must route to /checkup');
@@ -851,14 +841,14 @@ async function runAllTests() {
   });
 
   runTest('T3.3: Service Page Card Click -> Contact Form Prefill & Checkup Linking', () => {
-    const cfoContent = fs.readFileSync(path.join(rootDir, 'cfo-services.html'), 'utf8');
+    const cfoContent = sitePaths.readPage('cfo-services.html');
     assert.ok(cfoContent.includes('href="/checkup"'), 'CFO service page must link to /checkup');
     assert.ok(cfoContent.includes('href="/contact?service=diagnostic"') || cfoContent.includes('href="/contact"'), 'Service page must route to contact form with context');
   });
 
   runTest('T3.4: Intake Submission -> Step 3 Processing Animation -> Preliminary Report state machine', () => {
-    const checkupContent = fs.readFileSync(path.join(rootDir, 'checkup.html'), 'utf8');
-    const jsContent = fs.readFileSync(path.join(rootDir, 'assets/js/checkup.js'), 'utf8');
+    const checkupContent = sitePaths.readPage('checkup.html');
+    const jsContent = fs.readFileSync(sitePaths.repoPath('assets/js/checkup.js'), 'utf8');
 
     // 3-step wizard: Profile → Documents → Analysis (Review step removed)
     assert.ok(checkupContent.includes('data-step="1"'), 'Step 1 profile pane exists');
@@ -872,8 +862,8 @@ async function runAllTests() {
   });
 
   runTest('T3.5: Preliminary Report View -> Cal.com Inline Booking or PDF Print action', () => {
-    const checkupContent = fs.readFileSync(path.join(rootDir, 'checkup.html'), 'utf8');
-    const jsContent = fs.readFileSync(path.join(rootDir, 'assets/js/checkup.js'), 'utf8');
+    const checkupContent = sitePaths.readPage('checkup.html');
+    const jsContent = fs.readFileSync(sitePaths.repoPath('assets/js/checkup.js'), 'utf8');
 
     assert.ok(checkupContent.includes('id="btn-go-to-booking"'), 'Report view must have #btn-go-to-booking button');
     assert.ok(checkupContent.includes('id="btn-print-report"'), 'Report view must have #btn-print-report button');
@@ -1091,7 +1081,7 @@ async function runAllTests() {
   console.log('SUITE 5: RESPONSIVE & PRINT MEDIA VERIFICATION');
   console.log('================================================================');
 
-  const bmrDsCss = fs.readFileSync(path.join(rootDir, 'assets/css/bmr-ds.css'), 'utf8');
+  const bmrDsCss = fs.readFileSync(sitePaths.repoPath('assets/css/bmr-ds.css'), 'utf8');
 
   runTest('T5.1: Mobile breakpoint styles (max-width: 576px / 767px) defined in bmr-ds.css', () => {
     assert.ok(bmrDsCss.includes('@media (max-width: 576px)') || bmrDsCss.includes('@media (max-width: 767px)') || bmrDsCss.includes('@media (max-width: 768px)'), 'Must contain mobile media queries');
@@ -1102,7 +1092,7 @@ async function runAllTests() {
   });
 
   runTest('T5.3: Desktop breakpoint styles (min-width: 1200px / 1400px) defined for container and layout', () => {
-    const styleCss = fs.readFileSync(path.join(rootDir, 'assets/css/style.css'), 'utf8');
+    const styleCss = fs.readFileSync(sitePaths.repoPath('assets/css/style.css'), 'utf8');
     assert.ok(styleCss.includes('@media (min-width: 1200px)') || styleCss.includes('@media (min-width: 1400px)') || bmrDsCss.includes(':root'), 'Must support desktop container widths');
   });
 

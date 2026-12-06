@@ -25,7 +25,8 @@ const assert = require('assert');
 const { execSync } = require('child_process');
 
 // Tests live in /tests; site pages, assets and sibling suites resolve from the repo root.
-const rootDir = path.resolve(__dirname, '..');
+const sitePaths = require('./helpers/site-paths');
+const rootDir = sitePaths.ROOT_DIR;
 
 let totalTests = 0;
 let passedTests = 0;
@@ -54,7 +55,7 @@ async function runAllTests() {
   // ===========================================================================
   console.log('--- SUITE 1: Homepage Teaser Section (index.html) ---');
 
-  const indexContent = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const indexContent = sitePaths.readPage('index.html');
 
   runTest('Teaser section exists immediately below banner in index.html', () => {
     assert.ok(indexContent.includes('id="health-checkup-teaser"'), 'Must have section #health-checkup-teaser');
@@ -106,7 +107,7 @@ async function runAllTests() {
   // ===========================================================================
   console.log('\n--- SUITE 2: Interactive Checkup Wizard (checkup.html) ---');
 
-  const checkupContent = fs.readFileSync(path.join(rootDir, 'checkup.html'), 'utf8');
+  const checkupContent = sitePaths.readPage('checkup.html');
 
   runTest('checkup.html exists and links bmr-ds.css and checkup.js', () => {
     assert.ok(checkupContent.includes('assets/css/bmr-ds.css'), 'Must link bmr-ds.css');

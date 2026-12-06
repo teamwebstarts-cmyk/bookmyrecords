@@ -82,13 +82,28 @@ function splitChunks(text, max = 950, overlap = 140) {
   return chunks;
 }
 
+/**
+ * Locates a knowledge source on disk.
+ *
+ * Public markup lives in pages/, so a plain page name resolves there; docs
+ * and other root-relative paths resolve from the repository root.
+ */
+function resolveSource(root, relative) {
+  const direct = path.join(root, relative);
+  if (fs.existsSync(direct)) return direct;
+  if (!relative.includes('/')) {
+    return path.join(root, 'pages', relative);
+  }
+  return direct;
+}
+
 let cached = null;
 function getKnowledgeBase() {
   if (cached) return cached;
   const root = path.resolve(__dirname, '../..');
   const rows = [];
   for (const [relative, tag] of SOURCES) {
-    const full = path.join(root, relative);
+    const full = resolveSource(root, relative);
     if (!fs.existsSync(full)) continue;
     const raw = fs.readFileSync(full, 'utf8');
     const text = extractText(relative, raw);

@@ -8,56 +8,67 @@ This guide is for contributors navigating the tree, running the site locally, an
 
 ```text
 .
-├── *.html                  # Public site pages — MUST stay at root (see "Why pages live at the root")
-├── assets/                 # Shared CSS, JS, fonts, images, video for every page
+├── index.html              # Home page — served from "/"
+├── pages/                  # Every other public page (about, services, legal, …)
+├── assets/                 # Shared CSS, JS, fonts, images, video
+│   ├── css/  js/  img/  fonts/  video/
 ├── api/                    # Node API handlers
 │   ├── checkup/            # AI report, scoring, PDF, storage, booking, notifications
 │   └── chat/               # Public website chatbot (RAG retrieval, session memory)
-├── server.js               # Static file server + API router + dashboard proxy
+├── server.js               # Static file server + API router + portal proxy
+├── dashboard/              # Next.js admin/partner/client portal (own deployment)
 ├── tests/                  # Verification suites (see "Verification")
-├── scripts/                # One-off maintenance/build scripts (not served)
-├── dashboard/              # Next.js admin/partner/client portal
+│   └── helpers/            # Shared path resolution for the suites
+├── scripts/                # Maintenance, build and structure checks (not served)
 ├── docs/
 │   ├── bookmyrecords/      # Living product & architecture specs
 │   └── reports/            # Point-in-time milestone reports, handover, SRS
 ├── dev/                    # Internal-only utilities (never deployed)
 ├── storage/                # Runtime data (gitignored contents)
+├── GATES.md                # Acceptance ledger for the layout refactor
 └── .github/workflows/      # CI
 ```
 
-### Why pages and `assets/` live at the repo root
+### How URLs map to files
 
-This is deliberate, not sloppiness — moving them breaks the site:
+Public pages use clean URLs, and every page links to assets with a site-absolute path
+(`/assets/...`), so pages can move between folders without rewriting links.
 
-1. **Every page references `assets/...` relatively** (694 references). Moving an HTML file into a
-   subfolder would break all of them at once.
-2. **Vercel `cleanUrls`** serves `/about` from `about.html` at the static root; pages must be at root.
-3. **`server.js`** resolves pages and assets against `PUBLIC_DIR = __dirname`.
-4. **`verify_m2`, `verify_e2e`, `verify_m4`** read HTML from the repo root, and `api/chat/rag.js`
-   indexes pages by root-relative path.
+| Request | Served from |
+|---|---|
+| `/` | `index.html` |
+| `/about` | `pages/about.html` |
+| `/taxation` | `pages/taxation.html` |
+| `/assets/css/style.css` | `assets/css/style.css` |
+| `/about.html` | 301 redirect to `/about` |
+| `/admin`, `/client`, `/partner`, `/portal` | the Next.js portal |
 
-Keep new public pages at the root with `assets/...` links. Anything that is not a public page
+`server.js` holds this mapping in `resolvePublicPath()`; `vercel.json` expresses the same rules as
+rewrites. Three consumers must stay in step with it: `server.js`, `vercel.json`, and
+`tests/helpers/site-paths.js`.
+
+Put a new public page in `pages/` and link it as `/<name>`. Anything that is not a public page
 belongs in `tests/`, `scripts/`, `docs/`, `dev/` or `dashboard/`.
 
 ## Quick start
 
 ```powershell
-python -m http.server 8765
+node server.js       # http://localhost:8765
 ```
 
-Open pages from the repo root, for example:
+A plain static server will not work: clean URLs such as `/about` need `server.js` to map them to
+`pages/about.html`. With `server.js` running:
 
 | URL | File | Role |
 |-----|------|------|
-| `/` or `/index.html` | `index.html` | Home 06 (main entry) |
-| `/about.html` | `about.html` | About |
-| `/contact.html` | `contact.html` | Contact |
-| `/faq.html` | `faq.html` | FAQ (accordion) |
-| `/pricing.html` | `pricing.html` | Pricing |
-| `/services1.html` | `services1.html` | Service grid (style 01) |
-| `/service2.html` | `service2.html` | Service grid (style 02) |
-| `/service-details.html` | `service-details.html` | Service details |
-| `/terms-conditions.html` | `terms-conditions.html` | Terms & conditions |
+| `/` | `index.html` | Home |
+| `/about` | `pages/about.html` | About |
+| `/contact` | `pages/contact.html` | Contact |
+| `/faq` | `pages/faq.html` | FAQ (accordion) |
+| `/pricing` | `pages/pricing.html` | Pricing |
+| `/checkup` | `pages/checkup.html` | Business health checkup wizard |
+| `/terms-conditions` | `pages/terms-conditions.html` | Terms & conditions |
+| `/legacy-admin` | `pages/legacy-admin.html` | Previous single-page admin panel |
 
 One dependency is required for server-side PDF generation: `npm install` (only `pdf-lib`). No build step.
 
@@ -98,22 +109,18 @@ Every page uses the same vendor + custom bundle:
 
 - **CSS:** Bootstrap, Swiper, Slick, Boxicons, Bootstrap Icons, `animate.min.css`, `style.css` (home also loads `aos.css`).
 - **JS:** jQuery 3.6, Popper, Bootstrap, Swiper, Slick, Waypoints, CounterUp, Isotope, Fancybox, GSAP (+ ScrollTrigger), parallax/smooth-scroll helpers, marquee, `main.js`.
-- **Paths:** Always `assets/...` relative to the repo root.
+- **Paths:** Always `/assets/...` (site-absolute), so pages can move folders freely.
 
-`style.css` and `main.js` are identical across all shipped pages (SHA-256 verified during merge). Clone folders duplicated the same files; only **35** extra images/scripts/videos were merged into root `assets/`.
+`style.css` and `main.js` are identical across all shipped pages (SHA-256 verified during merge).
 
 ## Page-specific assets (merged into `assets/`)
 
 | Area | Notable files |
 |------|----------------|
 | **Home** (`index.html`) | `video/video-bg3.mp4`, `home6/*`, hero/blog/client assets |
-| **About** | `inner-pages/braadcrumb-bg2.jpg`, `about-mission-section-img.jpg`, `home2/about-img.jpg`, testimonial/people images, `video/video-bg2.mp4`, `js/chart-custom.js` |
-| **FAQ / Contact / Pricing / Terms** | `white-logo.svg`, `inner-pages/braadcrumb-bg5.jpg`; FAQ adds `faq-img.jpg` |
-| **Services1** | `braadcrumb-bg1.jpg`, `home2/services-01.jpg`–`06.jpg`, `shape-01.png`, `cover-left-vec.png` |
-| **Service2** | `braadcrumb-bg1.jpg`, `home4/services-img-01.jpg`–`06.jpg`, `right-arrow.png`, `people-01.png`–`06.png` |
-| **Service details** | `braadcrumb-bg6.jpg`, `service-details-solution-img.jpg`, `service-details-advantage-img.jpg` |
-
-Breadcrumb JPEGs use the template spelling `braadcrumb` in filenames.
+| **About** | `about-mission-section-img.jpg`, testimonial/people images, `js/chart-custom.js` |
+| **FAQ / Contact / Pricing / Terms** | shared header/footer assets only |
+| **Service pages** | `home6/services-*.jpg`, `business-challenges/*`, `why-choose-us/*` |
 
 ## Local patches (all pages)
 
@@ -147,13 +154,16 @@ See `docs/reports/AI_DEEPSEEK_PDF_STORAGE_BOOKING_PLAN.md` for the full architec
 ## Verification
 
 ```powershell
-python scripts/audit-assets.py
-npm test              # all regression, E2E, AI-flow and chatbot suites
-npm run test:live     # adds a real provider call
-npm run smoke         # spawn server, exercise the full HTTP flow
+npm run verify:structure   # layout, dead files, asset usage, link integrity, docs
+npm run audit              # every /assets/... path resolves on disk
+npm test                   # all regression, E2E, AI-flow and chatbot suites
+npm run index:chatbot      # chatbot retrieval evaluation
+npm run smoke              # spawn server, exercise the full HTTP flow
 ```
 
-Audits every `*.html` at the repo root (`src`, `href`, and inline `url(assets/...)`). Exit code `0` means no missing files.
+`npm run verify:structure` is the oracle for `GATES.md`. It fails if a public page escapes into the
+root, if a deleted stub reappears, if an asset on disk is referenced nowhere, if a page link dangles,
+or if the README drifts from the real tree.
 
 Test suites (all run by `npm test`, all located in `tests/`):
 
@@ -175,15 +185,14 @@ Test suites (all run by `npm test`, all located in `tests/`):
 - About: testimonial swiper, CounterUp, Chart.js via `chart-custom.js`, `video-bg2.mp4`.
 - FAQ: seven Bootstrap accordions.
 - Contact: map iframe (external), form markup (no local submit backend).
-- Service details: solution/advantage imagery, testimonial swiper.
-- Services1: six service cards and people row.
-- Service2: home4 service cards with hover arrows, six consultants.
+- Tax / IPR / Loan / Registration pages: breadcrumbs, service navigation and consultation CTAs.
 
 ## Where to edit
 
 | Goal | Location |
 |------|----------|
-| Page markup | Matching `*.html` at repo root |
+| Page markup | `pages/<name>.html` (home is `./index.html`) |
+| URL routing | `resolvePublicPath()` in `server.js`, plus the rewrites in `vercel.json` |
 | Global styles | `assets/css/style.css` (append; don’t edit vendor CSS) |
 | Shared behavior | `assets/js/main.js` |
 | New images/video | Under `assets/img/` or `assets/video/` |
@@ -201,7 +210,15 @@ Forms and newsletter blocks keep demo markup; they need a backend to submit.
 
 ## `scripts/` and `dev/`
 
-- `scripts/` holds one-off maintenance tools: asset audit, clean-URL rewriting, the `how-we-work.html`
-  builder, the handover PDF generator and the `service2.html` preparation script. None run at runtime.
-- `dev/_preview-icons.html` is an internal icon preview page. It uses root-absolute `/assets/...` links and
-  is excluded from deploy via `.vercelignore`.
+| Script | Purpose |
+|---|---|
+| `audit-assets.py` | Verifies every `/assets/...` reference resolves (`npm run audit`) |
+| `verify-structure.js` | Layout, dead-file, asset-usage, link and docs checks (`npm run verify:structure`) |
+| `build-dashboard.js` | Builds `dashboard/` from the `postinstall` hook on hosts that run `server.js` |
+| `build-how-we-work.js` | Regenerates `pages/how-we-work.html` |
+| `rewrite-clean-url-links.js` | One-off migration that turned `.html` links into clean URLs |
+| `generate-handover-pdf.js` | Renders the handover report PDF (`npm run handover`) |
+
+
+`dev/_preview-icons.html` is an internal icon preview page. It uses site-absolute `/assets/...` links
+and is excluded from deploy via `.vercelignore`.

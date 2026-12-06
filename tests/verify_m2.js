@@ -1,11 +1,11 @@
 const fs = require('fs');
 const path = require('path');
+const sitePaths = require('./helpers/site-paths');
 
-// Tests live in /tests but all site pages, assets and docs are resolved from the
-// repository root, so anchor every lookup to the parent of this file's directory.
-const rootDir = path.resolve(__dirname, '..');
-const files = fs.readdirSync(rootDir);
-const htmlFiles = files.filter(f => f.endsWith('.html'));
+// Public markup lives in pages/ (plus index.html at the root); the helper owns
+// that layout so this suite does not hardcode it.
+const rootDir = sitePaths.ROOT_DIR;
+const htmlFiles = sitePaths.listPageFiles();
 
 /**
  * Resolve an internal href to a real file on disk.
@@ -16,14 +16,7 @@ const htmlFiles = files.filter(f => f.endsWith('.html'));
  * Returns the absolute path of the matched file, or null when nothing matches.
  */
 function resolveLocalHref(rawTarget) {
-  const pathOnly = rawTarget.split('?')[0].split('#')[0].replace(/^\//, '');
-  const basePath = pathOnly ? path.resolve(rootDir, pathOnly) : path.join(rootDir, 'index.html');
-
-  if (fs.existsSync(basePath) && fs.statSync(basePath).isFile()) return basePath;
-  if (fs.existsSync(basePath + '.html')) return basePath + '.html';
-  const indexPath = path.join(basePath, 'index.html');
-  if (fs.existsSync(indexPath)) return indexPath;
-  return null;
+  return sitePaths.resolveUrl(rawTarget);
 }
 
 console.log(`Found ${htmlFiles.length} HTML files to inspect:`);
@@ -48,7 +41,7 @@ const forbidden = [
 
 console.log('\n[CHECK 1] Scanning for forbidden placeholders and residual branding...');
 for (const file of htmlFiles) {
-  const content = fs.readFileSync(path.join(rootDir, file), 'utf8');
+  const content = sitePaths.readPage(file);
   for (const str of forbidden) {
     if (content.toLowerCase().includes(str.toLowerCase())) {
       console.error(`[FAIL] ${file} contains forbidden string: "${str}"`);
@@ -61,7 +54,7 @@ for (const file of htmlFiles) {
 console.log('\n[CHECK 2] Validating <script src="..."> references on disk...');
 const scriptSrcRegex = /<script[^>]+src=["']([^"']+)["']/gi;
 for (const file of htmlFiles) {
-  const content = fs.readFileSync(path.join(rootDir, file), 'utf8');
+  const content = sitePaths.readPage(file);
   let match;
   while ((match = scriptSrcRegex.exec(content)) !== null) {
     const src = match[1].trim();
@@ -69,7 +62,11 @@ for (const file of htmlFiles) {
       continue;
     }
     const cleanSrc = src.split('?')[0];
-    const resolvedPath = path.resolve(rootDir, cleanSrc);
+    // Site-absolute refs ("/assets/x.js") resolve from the repo root; the
+    // remaining relative ones resolve from the page's own folder.
+    const resolvedPath = cleanSrc.startsWith('/')
+      ? sitePaths.repoPath(cleanSrc)
+      : path.resolve(path.dirname(sitePaths.pagePath(file)), cleanSrc);
     if (!fs.existsSync(resolvedPath)) {
       console.error(`[FAIL] ${file} references missing script file: "${src}" (resolved: ${resolvedPath})`);
       errors++;
@@ -81,7 +78,7 @@ for (const file of htmlFiles) {
 console.log('\n[CHECK 3] Validating internal links and telephone URIs...');
 const hrefRegex = /href=["']([^"'#\s]+)(?:#[^"']*)?["']/g;
 for (const file of htmlFiles) {
-  const content = fs.readFileSync(path.join(rootDir, file), 'utf8');
+  const content = sitePaths.readPage(file);
   let match;
   while ((match = hrefRegex.exec(content)) !== null) {
     let rawTarget = match[1].trim();
@@ -131,7 +128,7 @@ const requiredPages = [
 ];
 
 for (const req of requiredPages) {
-  if (!fs.existsSync(path.join(rootDir, req))) {
+  if (!fs.existsSync(sitePaths.pagePath(req))) {
     console.error(`[FAIL] Required page missing: ${req}`);
     errors++;
   }
@@ -156,7 +153,7 @@ for (const deliv of reqDeliverables) {
 
 // 6. Verify page title standard compliance
 console.log('\n[CHECK 6] Checking page title consistency...');
-const aboutHtml = fs.readFileSync(path.join(rootDir, 'about.html'), 'utf8');
+const aboutHtml = sitePaths.readPage('about.html');
 if (!aboutHtml.includes('<title>Book My Records | About Us</title>')) {
   console.error('[FAIL] about.html does not have standard title "<title>Book My Records | About Us</title>"');
   errors++;
@@ -164,7 +161,7 @@ if (!aboutHtml.includes('<title>Book My Records | About Us</title>')) {
 
 // 7. Verify Core Service Triad structure in index.html#our-services
 console.log('\n[CHECK 7] Checking Core Service Triad in index.html...');
-const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+const indexHtml = sitePaths.readPage('index.html');
 const triadChecks = [
   { name: 'Business Health Checkup Card', str: 'Business Health Checkup' },
   { name: 'Checkup Query CTA', str: '/contact?service=checkup' },

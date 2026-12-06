@@ -1,5 +1,6 @@
 const fs = require('fs');
-const about = fs.readFileSync('about.html', 'utf8');
+const PAGES_DIR = path.join(__dirname, '..', 'pages');
+const about = fs.readFileSync(path.join(PAGES_DIR, 'about.html'), 'utf8');
 const headEnd = about.indexOf('<body');
 let head = about.slice(0, headEnd);
 head = head.replace('Book My Records | About Us', 'Book My Records | How We Work, Step by Step');
@@ -161,5 +162,5 @@ ${header}
 
 ${footer.replace('</body>', '<script src="assets/js/bmr-process.js" defer></script>\n</body>')}
 `;
-fs.writeFileSync('how-we-work.html', head + body);
-console.log('wrote how-we-work.html', (head + body).length);
+fs.writeFileSync(path.join(PAGES_DIR, 'how-we-work.html'), head + body);
+console.log('wrote pages/how-we-work.html', (head + body).length);
