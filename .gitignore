@@ -4,16 +4,18 @@ _reference/
 !.env.example
 .tmp-*
 tmp*.js
-_preview-icons.html
 node_modules/
 
 *.log
 *.err
+test-run.log
 storage/reports/
 storage/submissions/
 storage/ai-config.json
 .next/
-admin-dashboard-feature-requirements/data/
+dashboard/data/
+dashboard/.next/
+dashboard/node_modules/
 .DS_Store
 
 .vercel

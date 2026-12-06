@@ -1,6 +1,6 @@
 /**
  * End-to-end HTTP smoke test: spawn server.js, exercise analyze → submit → PDF → booking.
- * Run: node scripts/smoke-ai-flow.js
+ * Run: node tests/smoke-ai-flow.js
  */
 
 'use strict';
@@ -9,6 +9,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
+// This smoke test lives in /tests; server.js, .env and storage/ sit at the repo root.
 const ROOT = path.resolve(__dirname, '..');
 const PORT = 8766;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -50,7 +51,7 @@ async function main() {
     STORAGE_DRIVER: 'local',
     PDF_OUTPUT_DIR: path.join(TMP, 'reports')
   };
-  const child = spawn(process.execPath, ['server.js', String(PORT)], {
+  const child = spawn(process.execPath, [path.join(ROOT, 'server.js'), String(PORT)], {
     cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe']
   });
   child.stderr.on('data', d => process.stderr.write(`[server] ${d}`));

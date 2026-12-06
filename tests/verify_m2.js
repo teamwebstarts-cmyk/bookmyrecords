@@ -1,7 +1,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const rootDir = process.cwd();
+// Tests live in /tests but all site pages, assets and docs are resolved from the
+// repository root, so anchor every lookup to the parent of this file's directory.
+const rootDir = path.resolve(__dirname, '..');
 const files = fs.readdirSync(rootDir);
 const htmlFiles = files.filter(f => f.endsWith('.html'));
 

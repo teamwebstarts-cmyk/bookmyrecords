@@ -14,9 +14,9 @@
 'use strict';
 
 const assert = require('assert');
-const { calculateHealthScore, PILLARS, QUESTIONS, RISK_BANDS } = require('./api/checkup/score');
-const healthHandler = require('./api/checkup/health');
-const analyzeHandler = require('./api/checkup/analyze');
+const { calculateHealthScore, PILLARS, QUESTIONS, RISK_BANDS } = require('../api/checkup/score');
+const healthHandler = require('../api/checkup/health');
+const analyzeHandler = require('../api/checkup/analyze');
 const {
   sanitizePii,
   sanitizeObjectPii,

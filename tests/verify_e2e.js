@@ -19,12 +19,13 @@ const path = require('path');
 const assert = require('assert');
 const { execSync } = require('child_process');
 
-const rootDir = process.cwd();
+// Tests live in /tests; site pages, assets and sibling suites resolve from the repo root.
+const rootDir = path.resolve(__dirname, '..');
 
 // Load core scoring and serverless modules
-const { calculateHealthScore, PILLARS, QUESTIONS, RISK_BANDS } = require('./api/checkup/score');
-const healthHandler = require('./api/checkup/health');
-const analyzeHandler = require('./api/checkup/analyze');
+const { calculateHealthScore, PILLARS, QUESTIONS, RISK_BANDS } = require('../api/checkup/score');
+const healthHandler = require('../api/checkup/health');
+const analyzeHandler = require('../api/checkup/analyze');
 const {
   sanitizePii,
   sanitizeObjectPii,
@@ -1120,17 +1121,17 @@ async function runAllTests() {
   console.log('================================================================');
 
   runTest('T6.1: Regression test verify_m2.js executes cleanly with 0 errors', () => {
-    const output = execSync('node verify_m2.js', { cwd: rootDir, encoding: 'utf8' });
+    const output = execSync('node verify_m2.js', { cwd: __dirname, encoding: 'utf8' });
     assert.ok(output.includes('ALL CHECKS PASSED: 0 errors detected'), 'verify_m2.js must report 0 errors');
   });
 
   runTest('T6.2: Regression test verify_m3.js executes cleanly with 0 errors', () => {
-    const output = execSync('node verify_m3.js', { cwd: rootDir, encoding: 'utf8' });
+    const output = execSync('node verify_m3.js', { cwd: __dirname, encoding: 'utf8' });
     assert.ok(output.includes('[SUCCESS] All Milestone 3 verification tests passed successfully.'), 'verify_m3.js must pass 100%');
   });
 
   runTest('T6.3: Regression test verify_m4.js executes cleanly with 0 errors', () => {
-    const output = execSync('node verify_m4.js', { cwd: rootDir, encoding: 'utf8' });
+    const output = execSync('node verify_m4.js', { cwd: __dirname, encoding: 'utf8' });
     assert.ok(output.includes('[SUCCESS] All Milestone 4 verification tests passed with 0 errors.'), 'verify_m4.js must pass 100%');
   });
 

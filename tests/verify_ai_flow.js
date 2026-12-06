@@ -11,7 +11,8 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const ROOT = __dirname;
+// This suite lives in /tests; the repository root holds .env, api/ and storage/.
+const ROOT = path.resolve(__dirname, '..');
 
 // Same dependency-free loader as server.js so local verification sees .env values.
 try {
@@ -26,14 +27,14 @@ try {
   }
 } catch (_) { /* env-only mode */ }
 
-const ai = require('./api/checkup/ai');
-const pdf = require('./api/checkup/pdf');
-const storage = require('./api/checkup/storage');
-const analyze = require('./api/checkup/analyze');
-const submitHandler = require('./api/checkup/submit');
-const booking = require('./api/checkup/booking');
-const healthHandler = require('./api/checkup/health');
-const { calculateHealthScore } = require('./api/checkup/score');
+const ai = require('../api/checkup/ai');
+const pdf = require('../api/checkup/pdf');
+const storage = require('../api/checkup/storage');
+const analyze = require('../api/checkup/analyze');
+const submitHandler = require('../api/checkup/submit');
+const booking = require('../api/checkup/booking');
+const healthHandler = require('../api/checkup/health');
+const { calculateHealthScore } = require('../api/checkup/score');
 
 let passed = 0;
 let failed = 0;

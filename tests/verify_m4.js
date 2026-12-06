@@ -24,7 +24,8 @@ const path = require('path');
 const assert = require('assert');
 const { execSync } = require('child_process');
 
-const rootDir = process.cwd();
+// Tests live in /tests; site pages, assets and sibling suites resolve from the repo root.
+const rootDir = path.resolve(__dirname, '..');
 
 let totalTests = 0;
 let passedTests = 0;
@@ -209,7 +210,7 @@ async function runAllTests() {
   // ===========================================================================
   console.log('\n--- SUITE 4: Backend Evaluation Engine (api/checkup/analyze.js) ---');
 
-  const analyzeBackend = require('./api/checkup/analyze');
+const analyzeBackend = require('../api/checkup/analyze');
 
   runTest('analyze.js exports evaluateInternalCriteria function', () => {
     assert.strictEqual(typeof analyzeBackend.evaluateInternalCriteria, 'function', 'evaluateInternalCriteria must be an exported function');
@@ -268,12 +269,12 @@ async function runAllTests() {
   console.log('\n--- SUITE 6: Regression Suites Execution ---');
 
   runTest('node verify_m3.js executes cleanly with 0 errors', () => {
-    const out = execSync('node verify_m3.js', { encoding: 'utf8', cwd: rootDir });
+    const out = execSync('node verify_m3.js', { encoding: 'utf8', cwd: __dirname });
     assert.ok(out.includes('All Milestone 3 verification tests passed successfully'), 'verify_m3.js must pass');
   });
 
   runTest('node verify_m2.js executes cleanly with 0 errors', () => {
-    const out = execSync('node verify_m2.js', { encoding: 'utf8', cwd: rootDir });
+    const out = execSync('node verify_m2.js', { encoding: 'utf8', cwd: __dirname });
     assert.ok(out.includes('ALL CHECKS PASSED: 0 errors detected!'), 'verify_m2.js must pass');
   });
 

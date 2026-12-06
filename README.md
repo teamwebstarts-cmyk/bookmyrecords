@@ -1,6 +1,43 @@
 # Project Guide
 
-Static multi-page Aploxn template site at the repository root. Shared `assets/` backs every HTML file. This guide is for agents and contributors navigating the tree, running pages locally, and checking assets.
+Book My Records marketing site (static multi-page HTML) plus the Node API (`api/`, `server.js`),
+the Next.js partner/admin portal (`dashboard/`) and the automated test suites (`tests/`).
+This guide is for contributors navigating the tree, running the site locally, and checking that nothing broke.
+
+## Repository layout
+
+```text
+.
+├── *.html                  # Public site pages — MUST stay at root (see "Why pages live at the root")
+├── assets/                 # Shared CSS, JS, fonts, images, video for every page
+├── api/                    # Node API handlers
+│   ├── checkup/            # AI report, scoring, PDF, storage, booking, notifications
+│   └── chat/               # Public website chatbot (RAG retrieval, session memory)
+├── server.js               # Static file server + API router + dashboard proxy
+├── tests/                  # Verification suites (see "Verification")
+├── scripts/                # One-off maintenance/build scripts (not served)
+├── dashboard/              # Next.js admin/partner/client portal
+├── docs/
+│   ├── bookmyrecords/      # Living product & architecture specs
+│   └── reports/            # Point-in-time milestone reports, handover, SRS
+├── dev/                    # Internal-only utilities (never deployed)
+├── storage/                # Runtime data (gitignored contents)
+└── .github/workflows/      # CI
+```
+
+### Why pages and `assets/` live at the repo root
+
+This is deliberate, not sloppiness — moving them breaks the site:
+
+1. **Every page references `assets/...` relatively** (694 references). Moving an HTML file into a
+   subfolder would break all of them at once.
+2. **Vercel `cleanUrls`** serves `/about` from `about.html` at the static root; pages must be at root.
+3. **`server.js`** resolves pages and assets against `PUBLIC_DIR = __dirname`.
+4. **`verify_m2`, `verify_e2e`, `verify_m4`** read HTML from the repo root, and `api/chat/rag.js`
+   indexes pages by root-relative path.
+
+Keep new public pages at the root with `assets/...` links. Anything that is not a public page
+belongs in `tests/`, `scripts/`, `docs/`, `dev/` or `dashboard/`.
 
 ## Quick start
 
@@ -23,28 +60,6 @@ Open pages from the repo root, for example:
 | `/terms-conditions.html` | `terms-conditions.html` | Terms & conditions |
 
 One dependency is required for server-side PDF generation: `npm install` (only `pdf-lib`). No build step.
-
-## Repository map
-
-```text
-.
-├── index.html                       # Home 06
-├── about.html, contact.html, faq.html, pricing.html
-├── services1.html, service2.html, service-details.html, terms-conditions.html
-├── assets/                          # Shared CSS, JS, fonts, images, video
-│   ├── css/style.css                # Custom styles (all pages)
-│   ├── js/main.js                   # Shared interactions
-│   ├── js/chart.min.js              # Loaded on inner pages (demo parity)
-│   ├── js/chart-custom.js           # About consulting chart
-│   └── img/…  video/…               # Page-specific art merged from clones
-├── scripts/
-│   └── audit-assets.py              # Check all *.html for missing assets/
-├── _reference/                      # Original demo HTML snapshots (gitignored)
-├── .cursor/skills/website-design-system/   # Design tokens & UI rules
-├── website-content/                 # Copy and sitemap for the real BMR site
-├── tasks/                           # Agent task specs (e.g. clone.md)
-└── README.md
-```
 
 ## Shared stack
 
@@ -96,18 +111,32 @@ Local run: `node server.js` loads `.env` directly. New endpoints:
 | `GET /api/checkup/report/:id/pdf` | stored PDF download |
 | `GET /api/checkup/report/:id` | full stored record, requires `x-admin-token` header (`ADMIN_TOKEN`) |
 
-See `AI_DEEPSEEK_PDF_STORAGE_BOOKING_PLAN.md` for the full architecture and decisions.
+See `docs/reports/AI_DEEPSEEK_PDF_STORAGE_BOOKING_PLAN.md` for the full architecture and decisions.
 
 ## Verification
 
 ```powershell
 python scripts/audit-assets.py
-npm test              # all five suites, including verify_ai_flow.js
+npm test              # all regression, E2E, AI-flow and chatbot suites
 npm run test:live     # adds a real provider call
 npm run smoke         # spawn server, exercise the full HTTP flow
 ```
 
-Audits every `*.html` at the repo root (`src`, `href`, and inline `url(assets/...)`). Exit code `0` means no missing files. After the flatten merge, all listed pages reported **0 missing** refs.
+Audits every `*.html` at the repo root (`src`, `href`, and inline `url(assets/...)`). Exit code `0` means no missing files.
+
+Test suites (all run by `npm test`, all located in `tests/`):
+
+| Suite | Covers |
+|---|---|
+| `tests/verify_m2.js` | Links, scripts, titles, required pages and docs deliverables |
+| `tests/verify_m3.js` | Deterministic scoring engine, PII scrubbing, health and analyze handlers |
+| `tests/verify_m4.js` | Checkup page structure, client validation, backend criteria |
+| `tests/verify_e2e.js` | 4-tier end-to-end coverage, responsive and print checks |
+| `tests/verify_ai_flow.js` | AI client config, PDF generation, storage, submit and booking |
+| `tests/test-chatbot.js` | Chunking, Hindi normalization, PII redaction, session memory |
+| `tests/index-chatbot.js` | Chatbot retrieval evaluation over sample questions |
+
+`tests/verify_ai_flow.js` needs a provider key in `.env` to pass; CI supplies a placeholder key.
 
 **Behavioral smoke checks (manual or browser):**
 
@@ -127,8 +156,11 @@ Audits every `*.html` at the repo root (`src`, `href`, and inline `url(assets/..
 | Global styles | `assets/css/style.css` (append; don’t edit vendor CSS) |
 | Shared behavior | `assets/js/main.js` |
 | New images/video | Under `assets/img/` or `assets/video/` |
-| Brand/content for BMR | `website-content/` (not wired into HTML yet) |
+| Brand/content for BMR | `docs/bookmyrecords/` (specs) and `assets/img/` (art) |
 | Visual conventions | `.cursor/skills/website-design-system/SKILL.md` |
+| API handlers | `api/checkup/` and `api/chat/` |
+| Admin/partner portal | `dashboard/` (Next.js, run separately) |
+| Internal dev utilities | `dev/` (not deployed) |
 
 ## Scope & nav
 
@@ -136,7 +168,9 @@ Megamenu still links to other demo routes (`index2.html`, `blog-grid.html`, …)
 
 Forms and newsletter blocks keep demo markup; they need a backend to submit.
 
-## `_reference/` and `scripts/`
+## `scripts/` and `dev/`
 
-- `_reference/` holds untouched demo HTML (`original_index6.html`, `about.html`, …). Listed in `.gitignore` — keep local, do not commit.
-- `scripts/audit-assets.py` is optional QA only; the site does not depend on it at runtime.
+- `scripts/` holds one-off maintenance tools: asset audit, clean-URL rewriting, the `how-we-work.html`
+  builder, the handover PDF generator and the `service2.html` preparation script. None run at runtime.
+- `dev/_preview-icons.html` is an internal icon preview page. It uses root-absolute `/assets/...` links and
+  is excluded from deploy via `.vercelignore`.

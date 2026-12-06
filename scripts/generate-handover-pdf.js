@@ -10,7 +10,8 @@ const fs = require('fs');
 const path = require('path');
 const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 
-const OUT = path.resolve(__dirname, '..', 'HANDOVER_REPORT.pdf');
+// Keep the generated PDF next to its source doc in the archived reports folder.
+const OUT = path.resolve(__dirname, '..', 'docs', 'reports', 'HANDOVER_REPORT.pdf');
 
 const SECTIONS = [
   {
