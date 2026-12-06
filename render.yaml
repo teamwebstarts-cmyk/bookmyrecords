@@ -1,0 +1,58 @@
+# Render Blueprint for Book My Records.
+#
+# One web service serves everything: the static marketing site, the JSON API,
+# and the Next.js portal (/admin, /client, /partner, /portal).
+#
+# `npm install` runs the root postinstall hook, which builds dashboard/ and then
+# `npm start` runs server.js, which starts the Next.js portal on DASHBOARD_PORT
+# and proxies the portal routes to it.
+services:
+  - type: web
+    name: bookmyrecords-api
+    runtime: node
+    branch: main
+    autoDeploy: true
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/checkup/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DASHBOARD_PORT
+        value: "3100"
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: bookmyrecords
+      - key: AI_BASE_URL
+        value: https://api.deepseek.com/v1
+      - key: AI_MODEL
+        value: deepseek-chat
+      - key: AI_PROVIDER
+        value: deepseek-compatible
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MOCK_MODE
+        value: "false"
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CAL_EVENT_SLUG
+        sync: false
+      - key: CAL_WEBHOOK_SECRET
+        sync: false
+      - key: STORAGE_ENABLED
+        value: "true"
+      - key: STORAGE_DRIVER
+        value: mongodb
+      - key: RESEND_API_KEY
+        sync: false
+      - key: OWNER_EMAIL
+        value: info@bookmyrecords.com

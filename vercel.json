@@ -17,6 +17,42 @@
     {
       "source": "/api/:match*",
       "destination": "https://bookmyrecords-api.onrender.com/api/:match*"
+    },
+    {
+      "source": "/_next/:match*",
+      "destination": "https://bookmyrecords-api.onrender.com/_next/:match*"
+    },
+    {
+      "source": "/admin",
+      "destination": "https://bookmyrecords-api.onrender.com/admin"
+    },
+    {
+      "source": "/admin/:match*",
+      "destination": "https://bookmyrecords-api.onrender.com/admin/:match*"
+    },
+    {
+      "source": "/client",
+      "destination": "https://bookmyrecords-api.onrender.com/client"
+    },
+    {
+      "source": "/client/:match*",
+      "destination": "https://bookmyrecords-api.onrender.com/client/:match*"
+    },
+    {
+      "source": "/partner",
+      "destination": "https://bookmyrecords-api.onrender.com/partner"
+    },
+    {
+      "source": "/partner/:match*",
+      "destination": "https://bookmyrecords-api.onrender.com/partner/:match*"
+    },
+    {
+      "source": "/portal",
+      "destination": "https://bookmyrecords-api.onrender.com/portal"
+    },
+    {
+      "source": "/portal/:match*",
+      "destination": "https://bookmyrecords-api.onrender.com/portal/:match*"
     }
   ],
   "headers": [

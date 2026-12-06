@@ -1,8 +1,10 @@
 # Vercel Hobby plan allows max 12 serverless functions in /api.
 # All /api/* routes are rewritten to Render (bookmyrecords-api.onrender.com) in vercel.json.
+# The Next.js portal is hosted on Render, so the folder stays out of the upload.
+# scripts/ must stay: the root package.json "postinstall" hook runs
+# scripts/build-dashboard.js, which exits immediately on Vercel.
 api/
 storage/
-scripts/
 tests/
 dashboard/
 dev/

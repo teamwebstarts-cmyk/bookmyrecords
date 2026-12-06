@@ -26,6 +26,7 @@ process.on('unhandledRejection', (reason) => {
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { spawn } = require('child_process');
 
 const analyzeHandler = require('./api/checkup/analyze');
 const healthHandler = require('./api/checkup/health');
@@ -54,6 +55,10 @@ loadEnvFile();
 
 const PORT = parseInt(process.env.PORT || '8765', 10);
 const PUBLIC_DIR = __dirname;
+
+const DASHBOARD_PORT = parseInt(process.env.DASHBOARD_PORT || '3100', 10);
+const DASHBOARD_DIR = path.join(__dirname, 'dashboard');
+const DASHBOARD_NEXT_BIN = path.join(DASHBOARD_DIR, 'node_modules', 'next', 'dist', 'bin', 'next');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -402,11 +407,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   // 3.5 Proxy Dashboard routes (/admin, /client, /partner, /portal, /api/portal, /_next)
-  // to the Next.js dashboard. DASHBOARD_PORT selects its port (default 3000).
-  const DASHBOARD_PORT = parseInt(process.env.DASHBOARD_PORT || '3000', 10);
+  // to the Next.js dashboard. DASHBOARD_PORT selects its port (default 3100).
   const isDashboardRoute =
     pathname === '/admin' ||
-    pathname === '/admin.html' ||
     pathname.startsWith('/admin/') ||
     pathname === '/client' ||
     pathname.startsWith('/client/') ||
@@ -415,10 +418,11 @@ const server = http.createServer(async (req, res) => {
     pathname === '/portal' ||
     pathname.startsWith('/portal/') ||
     pathname.startsWith('/api/portal/') ||
+    pathname === '/api/health' ||
     pathname.startsWith('/_next/');
 
   if (isDashboardRoute) {
-    const targetPath = pathname === '/admin.html' ? '/admin' : req.url;
+    const targetPath = req.url;
     // Optional: when the dashboard runs on its own origin (e.g. local dev on
     // :3100), redirect instead of proxying — Next dev HMR/hydration is more
     // reliable over a direct origin.
@@ -444,7 +448,11 @@ const server = http.createServer(async (req, res) => {
     proxyReq.on('error', (err) => {
       console.error('[Dashboard Proxy] Error:', err.message);
       if (!res.writableEnded) {
-        res.status(502).json({ error: 'Dashboard server unavailable', message: err.message });
+        res.status(502).json({
+          error: 'Dashboard server unavailable',
+          message: err.message,
+          hint: 'The Next.js dashboard must be running on DASHBOARD_PORT. On Render run scripts/start-production.sh.',
+        });
       }
     });
     req.pipe(proxyReq);
@@ -509,9 +517,63 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+/**
+ * Starts the Next.js portal (`dashboard/`) as a child process and proxies
+ * /admin, /client, /partner and /portal to it.
+ *
+ * Render runs exactly one process per web service (`npm start`), so without
+ * this supervisor the proxy target never exists and every portal route would
+ * answer 502. Set DASHBOARD_AUTOSTART=0 when the portal runs as its own service.
+ */
+function startDashboardServer() {
+  if (process.env.DASHBOARD_AUTOSTART === '0') {
+    console.log('[Dashboard] Autostart disabled (DASHBOARD_AUTOSTART=0).');
+    return;
+  }
+  if (process.env.DASHBOARD_ORIGIN) {
+    console.log(`[Dashboard] Redirecting to DASHBOARD_ORIGIN=${process.env.DASHBOARD_ORIGIN}`);
+    return;
+  }
+  if (!fs.existsSync(DASHBOARD_NEXT_BIN)) {
+    console.warn('[Dashboard] next binary not found — portal is not installed. Run scripts/build-dashboard.js.');
+    return;
+  }
+  if (!fs.existsSync(path.join(DASHBOARD_DIR, '.next', 'BUILD_ID'))) {
+    console.warn('[Dashboard] No production build found — run scripts/build-dashboard.js before starting.');
+    return;
+  }
+
+  const child = spawn(
+    process.execPath,
+    [DASHBOARD_NEXT_BIN, 'start', '--port', String(DASHBOARD_PORT), '--hostname', '0.0.0.0'],
+    {
+      cwd: DASHBOARD_DIR,
+      stdio: ['ignore', 'inherit', 'inherit'],
+      env: { ...process.env, NODE_ENV: 'production', PORT: String(DASHBOARD_PORT) },
+    }
+  );
+
+  child.on('error', (err) => {
+    console.error('[Dashboard] Failed to start Next.js portal:', err.message);
+  });
+  child.on('exit', (code, signal) => {
+    console.error(`[Dashboard] Next.js portal exited (code=${code}, signal=${signal}).`);
+  });
+  console.log(`[Dashboard] Next.js portal starting on 127.0.0.1:${DASHBOARD_PORT} (pid ${child.pid}).`);
+
+  // Never leave an orphaned Next.js process behind when the API server stops.
+  const stopChild = () => {
+    if (!child.killed) child.kill('SIGTERM');
+  };
+  process.on('exit', stopChild);
+  process.on('SIGINT', () => { stopChild(); process.exit(0); });
+  process.on('SIGTERM', () => { stopChild(); process.exit(0); });
+}
+
 const HOST = '0.0.0.0'; // Essential for Render and Docker cloud deployments!
 server.listen(PORT, HOST, () => {
   console.log(`[BookMyRecords Server] Listening on http://${HOST}:${PORT}`);
   console.log(`  Storage Driver: ${storage.driver()}`);
   console.log(`  Admin Dashboard: http://localhost:${PORT}/admin`);
+  startDashboardServer();
 });

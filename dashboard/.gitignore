@@ -1,0 +1,8 @@
+# Next.js build output and installed dependencies are produced by
+# scripts/build-dashboard.js on the host that runs server.js.
+.next/
+node_modules/
+tsconfig.tsbuildinfo
+
+# Runtime JSON store written by src/lib/server-db.ts.
+data/

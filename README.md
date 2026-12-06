@@ -61,6 +61,29 @@ Open pages from the repo root, for example:
 
 One dependency is required for server-side PDF generation: `npm install` (only `pdf-lib`). No build step.
 
+## Portal deployment (Vercel + Render)
+
+The marketing pages are static, but `/admin`, `/client`, `/partner` and `/portal` are served by the
+Next.js app in `dashboard/`. Both hosts run the same `server.js`, which starts that app and proxies
+the portal routes to it — no separate dashboard service is needed.
+
+| Host | What happens |
+|------|--------------|
+| **Render** (`bookmyrecords-api`) | `npm install` runs the `postinstall` hook → `scripts/build-dashboard.js` builds `dashboard/`. `npm start` runs `server.js`, which starts the portal on `DASHBOARD_PORT` (3100) and proxies to it. |
+| **Vercel** (`bookmyrecords`) | `dashboard/` and `scripts/build-dashboard.js` behaviour are build-excluded; `vercel.json` rewrites `/admin`, `/client`, `/partner`, `/portal`, `/api/*` and `/_next/*` to the Render service. |
+
+`render.yaml` is the Blueprint for the Render service. Local development:
+
+```powershell
+npm install          # also builds dashboard/
+node server.js       # http://localhost:8765/admin
+```
+
+`DASHBOARD_AUTOSTART=0` stops `server.js` from starting the portal (use it when running the portal
+separately). `DASHBOARD_ORIGIN=https://…` makes the portal routes redirect instead of proxy.
+`ADMIN_PASSWORD` / `ADMIN_TOKEN` protect `/api/admin/*`; the old single-page panel now lives at
+`/legacy-admin`.
+
 ## Shared stack
 
 Every page uses the same vendor + custom bundle:
