@@ -57,7 +57,7 @@
     },
     {
       "source": "/:page",
-      "destination": "/pages/:page.html"
+      "destination": "/pages/:page"
     }
   ],
   "headers": [
