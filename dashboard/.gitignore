@@ -6,3 +6,4 @@ tsconfig.tsbuildinfo
 
 # Runtime JSON store written by src/lib/server-db.ts.
 data/
+.vercel
