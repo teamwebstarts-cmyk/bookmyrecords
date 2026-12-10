@@ -1,0 +1,9 @@
+Voucher Type,Ledger,Amount
+Sales,Sales A/c,450000
+Sales,Sales A/c,380000
+Sales,Sales A/c,220000
+Purchase,Purchase A/c,300000
+Purchase,Purchase A/c,250000
+Expense,Rent A/c,60000
+Expense,Salary A/c,450000
+Payment,Bank A/c,100000

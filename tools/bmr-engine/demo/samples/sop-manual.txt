@@ -1,0 +1,5 @@
+Standard Operating Procedures - Sharma Traders Pvt Ltd
+Accounting is maintained in Tally ERP 9 with a daily cloud backup to Google Drive.
+Sales enquiries are tracked in Zoho CRM and a weekly MIS report is circulated.
+Inventory management software is used for stock control across the godown.
+An organisation chart defines reporting lines for every department.

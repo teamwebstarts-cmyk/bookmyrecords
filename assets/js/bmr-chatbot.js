@@ -4,14 +4,14 @@ function mount() {
   if (document.getElementById('bmr-chat-root')) return;
   const root=document.createElement('div'); root.id='bmr-chat-root';
   root.innerHTML=`
-    <section class="bmr-chat-panel" data-open="false" role="dialog" aria-label="Book My Records service advisor" aria-modal="false" aria-hidden="true">
+    <section class="bmr-chat-panel" data-open="false" role="dialog" aria-label="Book My Records Analytics service advisor" aria-modal="false" aria-hidden="true">
       <header class="bmr-chat-header"><div class="bmr-chat-avatar" aria-hidden="true"><img src="assets/img/favicon-128.png" alt=""></div>
-        <div class="bmr-chat-heading"><strong>Book My Records Advisor</strong><span><i class="bmr-chat-status"></i>Here to help with your business</span></div>
+        <div class="bmr-chat-heading"><strong>Book My Records Analytics Advisor</strong><span><i class="bmr-chat-status"></i>Here to help with your business</span></div>
         <button class="bmr-chat-close" type="button" aria-label="Close chat">×</button>
       </header>
-      <div class="bmr-chat-messages" aria-live="polite" aria-relevant="additions text"><div class="bmr-chat-message assistant">Hello! I’m the Book My Records advisor. Tell me what you need help with, and I’ll guide you to the right service.</div></div>
+      <div class="bmr-chat-messages" aria-live="polite" aria-relevant="additions text"><div class="bmr-chat-message assistant">Hello! I’m the Book My Records Analytics advisor. Tell me what you need help with, and I’ll guide you to the right service.</div></div>
       <div class="bmr-chat-quick">
-        <button type="button" data-prompt="What services does Book My Records provide?">Explore services</button>
+        <button type="button" data-prompt="What services does Book My Records Analytics provide?">Explore services</button>
         <button type="button" data-prompt="I need help choosing a business registration structure.">Business registration</button>
         <button type="button" data-prompt="How does the Business Health Checkup work?">Health checkup</button>
       </div>
@@ -27,7 +27,7 @@ function mount() {
         <button class="bmr-chat-send" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
       </div><div class="bmr-chat-hint">Enter to send · Shift+Enter for a new line</div></form>
     </section>
-    <button class="bmr-chat-launcher" type="button" aria-label="Open Book My Records chat" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M7.1 5.2h17.8A4.1 4.1 0 0 1 29 9.3v9.1a4.1 4.1 0 0 1-4.1 4.1h-7.4l-6.1 4.6a1.1 1.1 0 0 1-1.8-.9v-3.7H7.1A4.1 4.1 0 0 1 3 18.4V9.3a4.1 4.1 0 0 1 4.1-4.1Z"/><circle cx="11.1" cy="13.9" r="1.45" fill="#0B5ED7"/><circle cx="16" cy="13.9" r="1.45" fill="#0B5ED7"/><circle cx="20.9" cy="13.9" r="1.45" fill="#0B5ED7"/></svg></button>`;
+    <button class="bmr-chat-launcher" type="button" aria-label="Open Book My Records Analytics chat" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M7.1 5.2h17.8A4.1 4.1 0 0 1 29 9.3v9.1a4.1 4.1 0 0 1-4.1 4.1h-7.4l-6.1 4.6a1.1 1.1 0 0 1-1.8-.9v-3.7H7.1A4.1 4.1 0 0 1 3 18.4V9.3a4.1 4.1 0 0 1 4.1-4.1Z"/><circle cx="11.1" cy="13.9" r="1.45" fill="#0B5ED7"/><circle cx="16" cy="13.9" r="1.45" fill="#0B5ED7"/><circle cx="20.9" cy="13.9" r="1.45" fill="#0B5ED7"/></svg></button>`;
   document.body.appendChild(root);
   const panel=root.querySelector('.bmr-chat-panel'), launcher=root.querySelector('.bmr-chat-launcher'), close=root.querySelector('.bmr-chat-close');
   const form=root.querySelector('.bmr-chat-composer'), input=root.querySelector('.bmr-chat-textarea'), messages=root.querySelector('.bmr-chat-messages'), send=root.querySelector('.bmr-chat-send'), mic=root.querySelector('.bmr-chat-mic');
@@ -172,7 +172,7 @@ function mount() {
   }
   function addMessage(role,text,sources){
     const node=document.createElement('div');node.className='bmr-chat-message '+role;node.innerHTML=formatText(text, role);
-    if(role==='assistant'&&Array.isArray(sources)&&sources.length){const box=document.createElement('div');box.className='bmr-chat-sources';box.textContent='Based on: ';const seen=new Set();sources.forEach(s=>{const label=String(s.service||s.title||'Book My Records').replace(/[-_]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());if(seen.has(label))return;seen.add(label);const tag=document.createElement('span');tag.textContent=label;box.appendChild(tag);});node.appendChild(box);}
+    if(role==='assistant'&&Array.isArray(sources)&&sources.length){const box=document.createElement('div');box.className='bmr-chat-sources';box.textContent='Based on: ';const seen=new Set();sources.forEach(s=>{const label=String(s.service||s.title||'Book My Records Analytics').replace(/[-_]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());if(seen.has(label))return;seen.add(label);const tag=document.createElement('span');tag.textContent=label;box.appendChild(tag);});node.appendChild(box);}
     messages.appendChild(node);scrollBottom();return node;
   }
   const FOLLOW_UP_RULES=[
@@ -206,7 +206,7 @@ function mount() {
     ]}
   ];
   const DEFAULT_FOLLOW_UPS=[
-    {label:'Explore services',prompt:'What services does Book My Records provide?'},
+    {label:'Explore services',prompt:'What services does Book My Records Analytics provide?'},
     {label:'Book consultation',prompt:'How can I book a consultation with your team?'}
   ];
   function getLastAssistantText(){

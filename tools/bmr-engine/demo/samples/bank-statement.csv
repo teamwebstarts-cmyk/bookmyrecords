@@ -1,0 +1,8 @@
+Date,Narration,Withdrawal,Deposit,Balance
+01-04-2025,Opening Balance,,,250000
+05-04-2025,Customer Deposit,,150000,400000
+12-04-2025,Vendor Payment,120000,,280000
+20-04-2025,Customer Deposit,,200000,480000
+25-04-2025,Customer Cheque Returned,35000,,445000
+28-04-2025,Bank Charges,500,,444500
+30-04-2025,Vendor Payment,144500,,300000

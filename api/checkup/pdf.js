@@ -108,7 +108,7 @@ async function generateReportPdf(report) {
 
   // Cover block
   page.drawRectangle({ x: 0, y: 760, width: 595, height: 82, color: BLUE });
-  page.drawText('BOOK MY RECORDS', { x: left, y: 808, size: 18, font: bold, color: rgb(1, 1, 1) });
+  page.drawText('BOOK MY RECORDS ANALYTICS', { x: left, y: 808, size: 18, font: bold, color: rgb(1, 1, 1) });
   page.drawText('Business Health Report', { x: left, y: 784, size: 11, font: regular, color: rgb(1, 1, 1) });
   page.drawText(reportId, { x: 400, y: 808, size: 9, font: regular, color: rgb(1, 1, 1) });
   y = 742;

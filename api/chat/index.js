@@ -81,7 +81,7 @@ function outsideBookMyRecords(message) {
   return asksToBuild || jailbreak;
 }
 
-const OUTSIDE_REPLY = 'I can only help with Book My Records. We cover business health checkup, diagnostic, CFO consulting, accounting, tax, registration, IPR and loan paperwork. I can’t write code or build a website. Tell me which of those you need.';
+const OUTSIDE_REPLY = 'I can only help with Book My Records Analytics. We cover business health checkup, diagnostic, CFO consulting, accounting, tax, registration, IPR and loan paperwork. I can’t write code or build a website. Tell me which of those you need.';
 
 function toPlainChat(text) {
   return String(text || '')

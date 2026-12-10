@@ -154,8 +154,8 @@ for (const deliv of reqDeliverables) {
 // 6. Verify page title standard compliance
 console.log('\n[CHECK 6] Checking page title consistency...');
 const aboutHtml = sitePaths.readPage('about.html');
-if (!aboutHtml.includes('<title>Book My Records | About Us</title>')) {
-  console.error('[FAIL] about.html does not have standard title "<title>Book My Records | About Us</title>"');
+if (!aboutHtml.includes('<title>Book My Records Analytics | About Us</title>')) {
+  console.error('[FAIL] about.html does not have standard title "<title>Book My Records Analytics | About Us</title>"');
   errors++;
 }
 

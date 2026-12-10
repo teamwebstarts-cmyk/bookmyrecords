@@ -1,4 +1,4 @@
-﻿/**
+/**
  * BookMyRecords Business Health Assessment
  * 4-step wizard controller: profile → documents → review → analysis/report
  *
@@ -519,6 +519,136 @@
     if (!keepError) showDocumentError('');
   }
 
+  /**
+   * UI-only document checklist handler for Step 2 rows (excluding primary dropzone row).
+   * Validates extension/size locally without mutating state.uploadedFile or submit FormData.
+   */
+  function initDocumentChecklist() {
+    const rows = document.querySelectorAll('.bmr-doc-row[data-doc]');
+    if (!rows.length) return;
+
+    function setRowError(row, message) {
+      const errEl = row.querySelector('.bmr-doc-row__error');
+      if (message) {
+        if (errEl) {
+          errEl.textContent = message;
+          errEl.classList.add('visible');
+        }
+        row.classList.add('has-error');
+      } else {
+        if (errEl) {
+          errEl.textContent = '';
+          errEl.classList.remove('visible');
+        }
+        row.classList.remove('has-error');
+      }
+    }
+
+    rows.forEach((row) => {
+      const input = row.querySelector('.bmr-doc-input');
+      const browseBtn = row.querySelector('[data-role="browse"]');
+      if (!input || !browseBtn) return; // Skips Row 1 (handled by initDropzone)
+
+      const filenameEl = row.querySelector('[data-role="filename"]');
+      const clearBtn = row.querySelector('[data-role="clear"]');
+      const naCheckbox = row.querySelector('.bmr-doc-na-input');
+      const dropTarget = row.querySelector('.bmr-doc-row__body') || row;
+
+      function resetRowFile(keepError) {
+        input.value = '';
+        if (filenameEl) {
+          filenameEl.textContent = 'No file chosen';
+          filenameEl.classList.remove('is-set');
+        }
+        if (clearBtn) clearBtn.hidden = true;
+        row.classList.remove('has-file');
+        if (!keepError) setRowError(row, '');
+      }
+
+      function applyRowFile(file) {
+        if (!file) {
+          resetRowFile(false);
+          return;
+        }
+        const nameLower = (file.name || '').toLowerCase();
+        const isExtValid = validExtensions.some(ext => nameLower.endsWith(ext));
+        if (!isExtValid) {
+          setRowError(row, 'Use a PDF, XLSX, XLS or CSV file.');
+          resetRowFile(true);
+          return;
+        }
+        if (file.size > MAX_SIZE_BYTES) {
+          setRowError(row, `That file is ${(file.size / (1024 * 1024)).toFixed(1)} MB. Limit is 4 MB.`);
+          resetRowFile(true);
+          return;
+        }
+        setRowError(row, '');
+        if (naCheckbox && naCheckbox.checked) {
+          naCheckbox.checked = false;
+          row.classList.remove('is-not-available');
+        }
+        if (filenameEl) {
+          filenameEl.textContent = file.name;
+          filenameEl.classList.add('is-set');
+        }
+        if (clearBtn) clearBtn.hidden = false;
+        row.classList.add('has-file');
+      }
+
+      browseBtn.addEventListener('click', () => {
+        input.click();
+      });
+
+      input.addEventListener('change', (e) => {
+        const file = e.target && e.target.files && e.target.files[0];
+        if (file) {
+          applyRowFile(file);
+        }
+      });
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          resetRowFile(false);
+        });
+      }
+
+      if (naCheckbox) {
+        naCheckbox.addEventListener('change', () => {
+          const isNa = naCheckbox.checked;
+          row.classList.toggle('is-not-available', isNa);
+          if (isNa) {
+            resetRowFile(false);
+          }
+        });
+      }
+
+      dropTarget.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        row.classList.add('dragover');
+      });
+
+      dropTarget.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        row.classList.remove('dragover');
+      });
+
+      dropTarget.addEventListener('drop', (e) => {
+        e.preventDefault();
+        row.classList.remove('dragover');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          input.files = dt.files;
+          input.dispatchEvent(new Event('change'));
+        } catch (_) {
+          applyRowFile(file);
+        }
+      });
+    });
+  }
+
   // --- Fill Sample / Mock Data ---
   function fillSampleData() {
     if (elements.companyName) elements.companyName.value = 'Apex Precision Engineering Pvt Ltd';
@@ -976,7 +1106,7 @@
     article.setAttribute('data-generated', '1');
     article.innerHTML =
       '<div class="bmr-report-page__head">' +
-        '<span>Book My Records &middot; Business Advisory</span>' +
+        '<span>Book My Records Analytics &middot; Business Advisory</span>' +
         '<span>Page ' + index + ' of ' + total + ' &middot; Preliminary</span>' +
       '</div>' +
       '<div class="bmr-sheet__flow"></div>' +
@@ -1981,6 +2111,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     initElements();
     initDropzone();
+    initDocumentChecklist();
     initPainChips();
     setupEventListeners();
     goToStep(1);
@@ -2003,7 +2134,8 @@
     pollPdfAfterBooking,
     fillSampleData,
     resetWizard,
-    generateClientSyntheticReport
+    generateClientSyntheticReport,
+    initDocumentChecklist
   };
 
 })();
