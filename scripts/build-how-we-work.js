@@ -50,7 +50,7 @@ ${header}
         <div class="bmr-phases">
           <a class="bmr-phase" href="#phase-checkup"><em>Phase 01</em><strong>Free health checkup</strong><span>A score out of 100 across six pillars. No login.</span></a>
           <a class="bmr-phase" href="#phase-meet"><em>Phase 02</em><strong>One-on-one advisory</strong><span>We learn the business, then teach what the numbers mean.</span></a>
-          <a class="bmr-phase" href="#phase-execute"><em>Phase 03</em><strong>Execute with a team</strong><span>CFO support, accounts, tax, registration, or loan paperwork.</span></a>
+          <a class="bmr-phase" href="#phase-execute"><em>Phase 03</em><strong>Execute with a team</strong><span>Advisory support, accounts, tax, registration, or loan paperwork.</span></a>
         </div>
 
         <div class="bmr-track" id="phase-checkup">
@@ -105,7 +105,7 @@ ${header}
               <p>After the conversation, you pick the support that matches the business. You do not have to buy everything.</p>
               <div class="bmr-paths">
                 <article>
-                  <h4>Hands-on CFO support</h4>
+                  <h4>Ongoing financial advisory</h4>
                   <p>Ongoing guidance, cash-flow view, monthly MIS, SOPs, and time spent teaching your team how to run the numbers.</p>
                 </article>
                 <article>
@@ -118,8 +118,6 @@ ${header}
                 </article>
               </div>
               <div class="bmr-step__links">
-                <a class="bmr-chip" href="/cfo-services">CFO services</a>
-                <a class="bmr-chip" href="/hands-on-consulting-growth-support">Hands-on consulting</a>
                 <a class="bmr-chip" href="/accounting-outsourcing">Accounting</a>
                 <a class="bmr-chip" href="/taxation">Taxation</a>
                 <a class="bmr-chip" href="/business-registration">Registration</a>

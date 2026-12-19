@@ -113,7 +113,7 @@ for (const file of htmlFiles) {
 // 4. Verify specific required pages exist
 console.log('\n[CHECK 4] Verifying required pages exist...');
 const requiredPages = [
-  'cfo-services.html',
+  'business-health-checkup.html',
   'business-registration.html',
   'taxation.html',
   'ipr-registration.html',
@@ -167,8 +167,7 @@ const triadChecks = [
   { name: 'Checkup Query CTA', str: '/contact?service=checkup' },
   { name: 'Business Health Diagnostic Card', str: 'Business Health Diagnostic' },
   { name: 'Diagnostic Query CTA', str: '/contact?service=diagnostic' },
-  { name: 'Hands-on Consulting Card', str: 'Hands-on Consulting' },
-  { name: 'Consulting Query CTA', str: '/contact?service=consulting' },
+  { name: 'Business Health Diagnostic Page', str: '/business-health-diagnostic' },
   { name: 'Business Registration in Slider', str: '/business-registration' },
   { name: 'Accounting Outsourcing in Slider', str: '/accounting-outsourcing' },
   { name: 'Taxation in Slider', str: '/taxation' },

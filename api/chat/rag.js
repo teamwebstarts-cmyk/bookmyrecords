@@ -14,9 +14,7 @@ const SOURCES = [
   ['business-registration.html', 'registration'],
   ['business-health-checkup.html', 'health-checkup'],
   ['business-health-diagnostic.html', 'health-diagnostic'],
-  ['cfo-services.html', 'cfo'],
   ['checkup.html', 'health-checkup'],
-  ['hands-on-consulting-growth-support.html', 'consulting'],
   ['ipr-registration.html', 'ipr'],
   ['loan-financing.html', 'loans'],
   ['taxation.html', 'taxation']

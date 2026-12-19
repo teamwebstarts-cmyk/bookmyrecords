@@ -1946,14 +1946,13 @@ select:focus-visible {
 
 /* ==========================================================================
    SERVICE PAGE DESIGN ALIGNMENT
-   Overrides Bootstrap utility classes on service pages (cfo-services,
-   business-registration, taxation, ipr-registration, loan-financing) to
+   Overrides Bootstrap utility classes on service pages
+   (business-registration, taxation, ipr-registration, loan-financing) to
    match the template's native card/section aesthetic.
    ========================================================================== */
 
 /* Section band backgrounds — replace Bootstrap bg-light with brand band */
 .service-cards-section,
-.cfo-faq-section,
 .service-process-section,
 .service-triad-section {
   background-color: var(--bmr-band) !important;
@@ -2044,7 +2043,7 @@ select:focus-visible {
   font-size: 0.82rem;
 }
 
-/* Capability boxes on CFO page — matches template border card pattern */
+/* Capability boxes — matches template border card pattern */
 .capability-box {
   background: var(--bmr-white, #ffffff);
   border: 1px solid var(--bmr-border, #d9e2ec) !important;
@@ -2151,8 +2150,8 @@ select:focus-visible {
 }
 
 .bmr-report .bmr-report-masthead {
-  padding-bottom: 18px;
-  border-bottom: 1px solid #1f2a44;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #1f2a44;
 }
 
 .bmr-report .bmr-report-masthead__line {
@@ -2182,9 +2181,9 @@ select:focus-visible {
 }
 
 .bmr-report .bmr-report-title {
-  margin: 18px 0 4px;
+  margin: 12px 0 3px;
   font-family: var(--font-marcellus, "Marcellus", Georgia, serif);
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 400;
   line-height: 1.2;
   letter-spacing: 0;
@@ -2202,9 +2201,9 @@ select:focus-visible {
 .bmr-report .bmr-report-metagrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px 24px;
-  margin: 22px 0 0;
-  padding-top: 18px;
+  gap: 12px 20px;
+  margin: 14px 0 0;
+  padding-top: 12px;
   border-top: 1px solid #d9e2ec;
 }
 
@@ -2230,10 +2229,10 @@ select:focus-visible {
 }
 
 .bmr-report .bmr-report-kicker {
-  margin: 18px 0 0;
-  font-size: 12px;
+  margin: 12px 0 0;
+  font-size: 11.5px;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.45;
   color: #5b6675;
 }
 
@@ -2241,31 +2240,31 @@ select:focus-visible {
    R2. Sections, heading rows, prose measure
    -------------------------------------------------------------------------- */
 .bmr-report .bmr-report-section {
-  margin-top: 40px;
-  padding-top: 28px;
+  margin-top: 22px;
+  padding-top: 16px;
   border-top: 1px solid #d9e2ec;
 }
 
 .bmr-report .bmr-report-shead {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .bmr-report .bmr-report-snum {
   min-width: 18px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
-  color: #8794a5;
+  color: #475569;
   font-variant-numeric: tabular-nums;
 }
 
 .bmr-report .bmr-report-shead h2 {
   margin: 0;
   font-family: var(--font-marcellus, "Marcellus", Georgia, serif);
-  font-size: 21px;
+  font-size: 19px;
   font-weight: 400;
   line-height: 1.25;
   letter-spacing: 0;
@@ -2280,18 +2279,18 @@ select:focus-visible {
 }
 
 .bmr-report .bmr-report-sub {
-  margin: 26px 0 10px 30px;
-  font-size: 14px;
+  margin: 16px 0 8px 28px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1.35;
   color: #1f2a44;
 }
 
 .bmr-report .bmr-report-prose {
-  max-width: 68ch;
-  margin: 0 0 .85em;
-  font-size: 16px;
-  line-height: 1.65;
+  max-width: 72ch;
+  margin: 0 0 .7em;
+  font-size: 14.5px;
+  line-height: 1.55;
   color: #3d4a5c;
 }
 
@@ -3482,7 +3481,6 @@ body.page-pricing .pricing-intro-section .pricing-intro-trust-card {
 
 /* 5. Universal Service Page Executive CTA Banners */
 .pricing-cta-section,
-.cfo-cta-section,
 .loan-cta-section,
 .service-cta-section,
 .reg-cta-section,
@@ -3512,7 +3510,6 @@ body.page-pricing .pricing-intro-section .pricing-intro-trust-card {
 }
 
 .pricing-cta-section h2,
-.cfo-cta-section h2,
 .loan-cta-section h2,
 .service-cta-section h2,
 .reg-cta-section h2,
@@ -3534,7 +3531,6 @@ body.page-pricing .pricing-intro-section .pricing-intro-trust-card {
 }
 
 .pricing-cta-section p,
-.cfo-cta-section p,
 .loan-cta-section p,
 .service-cta-section p,
 .reg-cta-section p,
@@ -3682,7 +3678,6 @@ body.page-pricing .pricing-intro-section .pricing-intro-trust-card {
 }
 
 /* 6. FAQ Section Harmonization & Theme Styling */
-.cfo-faq-section,
 .accounting-faq-section,
 .loan-faq-section,
 .tax-faq-section,
@@ -3698,7 +3693,6 @@ body.page-pricing .pricing-intro-section .pricing-intro-trust-card {
   position: relative;
 }
 
-.cfo-faq-section .accordion-item,
 .accounting-faq-section .accordion-item,
 .loan-faq-section .accordion-item,
 .tax-faq-section .accordion-item,
@@ -3717,7 +3711,6 @@ body.page-pricing .pricing-intro-section .pricing-intro-trust-card {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.cfo-faq-section .accordion-item:hover,
 .accounting-faq-section .accordion-item:hover,
 .loan-faq-section .accordion-item:hover,
 .tax-faq-section .accordion-item:hover,
@@ -3731,7 +3724,6 @@ body.page-pricing .pricing-intro-section .pricing-intro-trust-card {
   box-shadow: 0 4px 14px rgba(11, 94, 215, 0.08);
 }
 
-.cfo-faq-section .accordion-button,
 .accounting-faq-section .accordion-button,
 .loan-faq-section .accordion-button,
 .tax-faq-section .accordion-button,
@@ -3749,7 +3741,6 @@ body.page-pricing .pricing-intro-section .pricing-intro-trust-card {
   box-shadow: none !important;
 }
 
-.cfo-faq-section .accordion-button:not(.collapsed),
 .accounting-faq-section .accordion-button:not(.collapsed),
 .loan-faq-section .accordion-button:not(.collapsed),
 .tax-faq-section .accordion-button:not(.collapsed),
@@ -3763,7 +3754,6 @@ body.page-pricing .pricing-intro-section .pricing-intro-trust-card {
   background: rgba(11, 94, 215, 0.05) !important;
 }
 
-.cfo-faq-section .accordion-body,
 .accounting-faq-section .accordion-body,
 .loan-faq-section .accordion-body,
 .tax-faq-section .accordion-body,
@@ -3869,7 +3859,6 @@ footer.footer-section {
   position: relative;
 }
 
-.cfo-capabilities-section,
 .incorporation-process-section,
 .why-outsource-section,
 .ipr-roadmap-section {
@@ -4165,29 +4154,30 @@ footer.footer-section {
   box-sizing: border-box;
   width: 100%;
   max-width: 794px;               /* A4 width @96dpi */
-  min-height: 1080px;             /* A4 height @96dpi, keeps sheet proportions */
+  min-height: 1123px;             /* A4 height @96dpi (210mm x 297mm) */
   margin: 0 auto;
-  padding: 54px 56px 42px;
+  padding: 36px 46px 30px;
   background: #ffffff;
-  border: 1px solid #d9e2ec;
+  border: 1px solid #cbd5e1;
   border-radius: 2px;
-  box-shadow: 0 1px 2px rgba(31, 42, 68, 0.04), 0 12px 30px rgba(31, 42, 68, 0.05);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 26px rgba(15, 23, 42, 0.05);
 }
 
-/* Page furniture: running head, foot with page number */
+/* Page furniture: executive running head and foot with page number */
 .bmr-report .bmr-report-page__head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 16px;
-  margin-bottom: 26px;
-  padding-bottom: 12px;
-  font-size: 11px;
-  font-weight: 500;
+  margin-bottom: 18px;
+  padding-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 600;
   line-height: 1.4;
-  letter-spacing: 0.2px;
-  color: #8794a5;
-  border-bottom: 1px solid #eef1f5;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+  color: #475569;
+  border-bottom: 1px solid #cbd5e1;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4198,12 +4188,13 @@ footer.footer-section {
   align-items: baseline;
   gap: 16px;
   margin-top: auto;
-  padding: 18px 0 0 !important;
-  font-size: 11px;
+  padding: 12px 0 0 !important;
+  font-size: 10.5px;
+  font-weight: 500;
   line-height: 1.45;
-  color: #8794a5 !important;
+  color: #475569 !important;
   background-color: #ffffff !important;
-  border-top: 1px solid #eef1f5;
+  border-top: 1px solid #cbd5e1;
   font-variant-numeric: tabular-nums;
   position: static !important;
 }
@@ -4461,15 +4452,22 @@ footer.footer-section {
   }
 }
 
-/* --- Print: one sheet per page, no gate artwork ------------------------ */
+/* --- Print: one A4 sheet per page with running header/footer ------------ */
+@page {
+  size: A4 portrait;
+  margin: 10mm 12mm;
+}
+
 @media print {
   .bmr-report .bmr-report-pages {
     display: block;
   }
 
   .bmr-report .bmr-report-page {
+    display: flex;
+    flex-direction: column;
     max-width: none;
-    min-height: 0;
+    min-height: 274mm;
     padding: 0;
     margin: 0;
     border: 0;
@@ -4484,14 +4482,11 @@ footer.footer-section {
     page-break-after: auto;
   }
 
-  .bmr-report .bmr-report-page__head,
-  .bmr-report .bmr-report-page__foot,
   .bmr-report .bmr-report-lockcard,
   .bmr-report .bmr-report-teaser {
     display: none !important;
   }
 
-  /* Print never ships the locked continuation. */
   .bmr-report .bmr-report-page--locked {
     display: none !important;
   }
@@ -4605,7 +4600,6 @@ footer .footer-widget .contact-area .hotline-area .content h6 a:hover {
 }
 
 /* Fix Point 21 & 30: Purge Yellow Colors from CTAs & Provide Clean Buttons */
-.cfo-cta-section .btn-warning,
 .pricing-cta-section .btn-warning,
 .accounting-cta-section .btn-warning,
 .ipr-cta-section .btn-warning,
@@ -4618,7 +4612,6 @@ footer .footer-widget .contact-area .hotline-area .content h6 a:hover {
   font-weight: 700 !important;
 }
 
-.cfo-cta-section .btn-warning:hover,
 .pricing-cta-section .btn-warning:hover,
 .accounting-cta-section .btn-warning:hover,
 .ipr-cta-section .btn-warning:hover,
@@ -4808,7 +4801,6 @@ p,
 .faq-section .accordion-body p,
 .terms-content p,
 .legal-content p,
-.cfo-services-page p,
 .accounting-page p,
 .taxation-page p,
 .business-reg-page p,
@@ -7062,9 +7054,11 @@ body.page-faq .faq-cta-section .col-lg-5 {
   }
 }
 
-.header-area.style-4 .menu-wrap .main-menu > ul li ul.sub-menu > li > a,
-.header-area.style-4 .menu-wrap .main-menu ul > li ul.sub-menu > li > a {
-  white-space: nowrap;
+@media (min-width: 992px) {
+  .header-area.style-4 .menu-wrap .main-menu > ul li ul.sub-menu > li > a,
+  .header-area.style-4 .menu-wrap .main-menu ul > li ul.sub-menu > li > a {
+    white-space: nowrap;
+  }
 }
 
 /* Submenu items — flat corners (override top-nav pill radius on nested ul > li > a) */
@@ -8513,4 +8507,210 @@ body.page-checkup #btn-analyze-submit[aria-disabled="true"] {
     margin-left: 0;
     width: 100%;
   }
+}
+
+
+/* ==========================================================================
+   Mobile navigation sidebar — clean alignment, wrapping, no scrollbars
+   ========================================================================== */
+@media (max-width: 991px) {
+  .header-area.style-4 .menu-wrap .main-menu,
+  body .header-area.style-4 .menu-wrap .main-menu {
+    width: min(300px, 86vw) !important;
+    padding: 20px 18px 24px !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu::-webkit-scrollbar,
+  body .header-area.style-4 .menu-wrap .main-menu::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu .menu-list,
+  body .header-area.style-4 .menu-wrap .main-menu .menu-list {
+    padding-top: 18px !important;
+    padding-bottom: 14px !important;
+    margin: 0 !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu > ul,
+  body .header-area.style-4 .menu-wrap .main-menu > ul {
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu > ul li,
+  body .header-area.style-4 .menu-wrap .main-menu > ul li {
+    padding: 3px 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu > ul li > a,
+  body .header-area.style-4 .menu-wrap .main-menu > ul li > a {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 44px !important;
+    padding: 10px 18px !important;
+    line-height: 1.3 !important;
+    border-radius: 999px !important;
+    box-sizing: border-box !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu > ul li > a.drop-down,
+  body .header-area.style-4 .menu-wrap .main-menu > ul li > a.drop-down {
+    padding-right: 44px !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu > ul li > i.dropdown-icon,
+  body .header-area.style-4 .menu-wrap .main-menu > ul li > i.dropdown-icon {
+    position: absolute !important;
+    right: 14px !important;
+    top: 11px !important;
+    transform: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    font-size: 18px !important;
+    z-index: 2 !important;
+    cursor: pointer !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu > ul li ul.sub-menu,
+  body .header-area.style-4 .menu-wrap .main-menu > ul li ul.sub-menu {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 4px 0 6px 0 !important;
+    padding: 0 0 0 14px !important;
+    box-sizing: border-box !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu > ul li ul.sub-menu > li,
+  body .header-area.style-4 .menu-wrap .main-menu > ul li ul.sub-menu > li {
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu > ul li ul.sub-menu > li > a,
+  body .header-area.style-4 .menu-wrap .main-menu > ul li ul.sub-menu > li > a {
+    display: block !important;
+    width: 100% !important;
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    line-height: 1.35 !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    margin-left: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu > ul li ul.sub-menu > li > a:hover,
+  body .header-area.style-4 .menu-wrap .main-menu > ul li ul.sub-menu > li > a:hover {
+    margin-left: 0 !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu .topbar-right,
+  body .header-area.style-4 .menu-wrap .main-menu .topbar-right {
+    margin-bottom: 18px !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu .topbar-right li,
+  body .header-area.style-4 .menu-wrap .main-menu .topbar-right li {
+    margin-bottom: 4px !important;
+    padding: 4px 0 !important;
+    line-height: 1.35 !important;
+  }
+
+  .header-area.style-4 .menu-wrap .main-menu .d-lg-none.d-block > .primary-btn1,
+  body .header-area.style-4 .menu-wrap .main-menu .d-lg-none.d-block > .primary-btn1 {
+    width: 100% !important;
+    justify-content: center !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+  }
+
+  .header-area.style-4 .menu-wrap .nav-right .mobile-menu-btn,
+  body .header-area.style-4 .menu-wrap .nav-right .mobile-menu-btn {
+    min-width: 44px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+}
+
+/* ==========================================================================
+   Footer bottom bar — centered copyright + small WebStarts credit
+   ========================================================================== */
+footer .footer-btm {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  text-align: center !important;
+}
+
+footer .footer-btm .copyright-area {
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 0 !important;
+  width: 100%;
+}
+
+footer .footer-btm .copyright-area p {
+  margin: 0 !important;
+  line-height: 1.5 !important;
+  text-align: center !important;
+  text-align-last: center !important;
+}
+
+footer .footer-btm .footer-credit {
+  width: 100%;
+  text-align: center;
+}
+
+footer .footer-btm .footer-credit p {
+  margin: 0 !important;
+  text-align: center !important;
+  text-align-last: center !important;
+  font-family: var(--font-montserrat);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: rgba(202, 202, 202, 0.72);
+}
+
+footer .footer-btm .footer-credit p a {
+  color: #cbd5e1;
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+
+footer .footer-btm .footer-credit p a:hover {
+  color: #60a5fa;
+  text-decoration: underline;
 }

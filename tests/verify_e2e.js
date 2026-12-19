@@ -138,7 +138,7 @@ async function runAllTests() {
   console.log('\n--- Feature 1: Navigation & 0 Broken Links ---');
 
   runTest('T1.1.1: All site HTML files exist, have non-empty valid <title>, meta viewport, and favicon link', () => {
-    assert.ok(htmlFiles.length >= 17, `Expected at least 17 site HTML files, found ${htmlFiles.length}`);
+    assert.ok(htmlFiles.length >= 16, `Expected at least 16 site HTML files, found ${htmlFiles.length}`);
     for (const file of htmlFiles) {
       const content = sitePaths.readPage(file);
       assert.ok(content.includes('<title>'), `${file} must contain <title> tag`);
@@ -200,18 +200,18 @@ async function runAllTests() {
   });
 
   runTest('T1.1.4: Header navigation consistency: brand logo routes home and core menu links exist', () => {
-    const mainPages = ['index.html', 'about.html', 'cfo-services.html', 'contact.html', 'faq.html', 'pricing.html'];
+    const mainPages = ['index.html', 'about.html', 'business-health-checkup.html', 'contact.html', 'faq.html', 'pricing.html'];
     for (const page of mainPages) {
       const content = sitePaths.readPage(page);
       assert.ok(content.includes('href="/"'), `${page} must contain home link to /`);
       assert.ok(content.includes('href="/about"'), `${page} must contain link to /about`);
       assert.ok(content.includes('href="/contact"'), `${page} must contain link to /contact`);
-      assert.ok(content.includes('href="/cfo-services"'), `${page} must contain link to /cfo-services in services menu`);
+      assert.ok(content.includes('href="/business-health-checkup"'), `${page} must contain link to /business-health-checkup in services menu`);
     }
   });
 
   runTest('T1.1.5: Footer navigation and quick links are consistent across pages and include terms & compliance', () => {
-    const pagesToCheck = ['index.html', 'cfo-services.html', 'accounting-outsourcing.html', 'contact.html', 'about.html'];
+    const pagesToCheck = ['index.html', 'business-health-checkup.html', 'accounting-outsourcing.html', 'contact.html', 'about.html'];
     for (const page of pagesToCheck) {
       const content = sitePaths.readPage(page);
       assert.ok(content.includes('href="/terms-conditions"'), `${page} footer must link to /terms-conditions`);
@@ -225,7 +225,7 @@ async function runAllTests() {
 
   runTest('T1.2.1: All 6 core service pages exist on disk', () => {
     const servicePages = [
-      'cfo-services.html',
+      'business-health-checkup.html',
       'accounting-outsourcing.html',
       'taxation.html',
       'business-registration.html',
@@ -239,22 +239,18 @@ async function runAllTests() {
     }
   });
 
-  runTest('T1.2.2: Core Triad distinct positioning on index.html: Checkup, Diagnostic, and Hands-on Consulting', () => {
+  runTest('T1.2.2: Core health services positioning on index.html: Checkup and Diagnostic', () => {
     const indexContent = sitePaths.readPage('index.html');
     assert.ok(indexContent.includes('Business Health Checkup'), 'Must present Business Health Checkup');
     assert.ok(indexContent.includes('Business Health Diagnostic'), 'Must present Business Health Diagnostic');
-    assert.ok(
-      indexContent.includes('Hands-on Consulting') || indexContent.includes('One-to-One Consulting') || indexContent.includes('Business Growth Support'),
-      'Must present Hands-on Consulting & Business Growth Support'
-    );
   });
 
   runTest('T1.2.3: Service cards explain what it is, who needs it, what problem it solves, what customer receives, and CTA', () => {
-    const cfoContent = sitePaths.readPage('cfo-services.html');
-    assert.ok(cfoContent.includes('Fractional CFO') || cfoContent.includes('Strategic Financial Leadership'), 'Must describe service nature');
-    assert.ok(cfoContent.includes('Who Needs') || cfoContent.includes('Growing businesses') || cfoContent.includes('MSME'), 'Must explain target audience');
-    assert.ok(cfoContent.includes('Deliverables') || cfoContent.includes('What You Receive') || cfoContent.includes('What We Deliver'), 'Must describe deliverables');
-    assert.ok(cfoContent.includes('href="/checkup"') || cfoContent.includes('href="/contact"'), 'Must have relevant next action CTA');
+    const healthContent = sitePaths.readPage('business-health-checkup.html');
+    assert.ok(healthContent.includes('Business Health Checkup') || healthContent.includes('Business Health Diagnostic'), 'Must describe service nature');
+    assert.ok(healthContent.includes('Who Needs') || healthContent.includes('Growing businesses') || healthContent.includes('MSME') || healthContent.includes('founders'), 'Must explain target audience');
+    assert.ok(healthContent.includes('Deliverables') || healthContent.includes('What You Receive') || healthContent.includes('What We Deliver') || healthContent.includes('report'), 'Must describe deliverables');
+    assert.ok(healthContent.includes('href="/checkup"') || healthContent.includes('href="/contact"'), 'Must have relevant next action CTA');
   });
 
   runTest('T1.2.4: Dedicated service pages have consistent breadcrumbs, service navigation, and consultation CTAs', () => {
@@ -304,7 +300,7 @@ async function runAllTests() {
   });
 
   runTest('T1.3.3: Canonical contact details standardized: info@bookmyrecords.com and +91 96696 93315 across pages', () => {
-    const keyPages = ['index.html', 'about.html', 'contact.html', 'cfo-services.html'];
+    const keyPages = ['index.html', 'about.html', 'contact.html', 'business-health-checkup.html'];
     for (const page of keyPages) {
       const content = sitePaths.readPage(page);
       assert.ok(content.includes('info@bookmyrecords.com'), `${page} must contain info@bookmyrecords.com`);
@@ -841,9 +837,10 @@ async function runAllTests() {
   });
 
   runTest('T3.3: Service Page Card Click -> Contact Form Prefill & Checkup Linking', () => {
-    const cfoContent = sitePaths.readPage('cfo-services.html');
-    assert.ok(cfoContent.includes('href="/checkup"'), 'CFO service page must link to /checkup');
-    assert.ok(cfoContent.includes('href="/contact?service=diagnostic"') || cfoContent.includes('href="/contact"'), 'Service page must route to contact form with context');
+    const healthContent = sitePaths.readPage('business-health-checkup.html');
+    const indexContent = sitePaths.readPage('index.html');
+    assert.ok(indexContent.includes('href="/checkup"'), 'Homepage must link to /checkup');
+    assert.ok(healthContent.includes('href="/contact?service=checkup"') || healthContent.includes('href="/contact"'), 'Health checkup service page must route to contact form with context');
   });
 
   runTest('T3.4: Intake Submission -> Step 3 Processing Animation -> Preliminary Report state machine', () => {
@@ -907,7 +904,7 @@ async function runAllTests() {
       contact_phone: '9826098765',
       industry: 'Manufacturing & Engineering',
       turnover_band: '5Cr - 25Cr',
-      notes: 'Experiencing 45-day delay in debtor collections and need fractional CFO guidance for bank CC limit renewal.',
+      notes: 'Experiencing 45-day delay in debtor collections and need financial advisory guidance for bank CC limit renewal.',
       streamlined: true,
       dpdp_consent: true
     };
@@ -1021,7 +1018,7 @@ async function runAllTests() {
     // Verify authentic BMR consulting copy without legacy medical demo text
     assert.strictEqual(report.meta.company_name, 'CarePlus Diagnostic Centers LLP');
     assert.ok(report.executive_summary.includes('CarePlus Diagnostic Centers LLP'));
-    assert.ok(report.consultation_agenda.some(a => a.includes('CFO') || a.includes('Working Capital') || a.includes('Advisory')));
+    assert.ok(report.consultation_agenda.some(a => a.includes('advisory') || a.includes('financial') || a.includes('Working Capital') || a.includes('Cash flow')));
   });
 
   await runAsyncTest('T4.5 [Scenario 5]: Unprepared Visitor Error Recovery Journey (Invalid submission -> Correction -> Success)', async () => {

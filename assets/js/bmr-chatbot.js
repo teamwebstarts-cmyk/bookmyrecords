@@ -116,7 +116,7 @@ function mount() {
     let response;
     try{
       const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),90000);
+      const timer=setTimeout(()=>controller.abort(),250000);
       response=await fetch(apiBase+'/api/chat/message',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
@@ -184,8 +184,8 @@ function mount() {
       {label:'Registration options',prompt:'Which business registration structure should I choose?'},
       {label:'Timeline & documents',prompt:'What documents do I need for business registration?'}
     ]},
-    {re:/CFO|fractional|advisor|consult/i,items:[
-      {label:'CFO services',prompt:'What does fractional CFO support include?'},
+    {re:/advisor|advisory|financial planning|MIS/i,items:[
+      {label:'Advisory & MIS',prompt:'What does financial advisory and monthly MIS support include?'},
       {label:'Book a call',prompt:'I want to book a consultation with your team.'}
     ]},
     {re:/tax|GST|compliance|filing/i,items:[

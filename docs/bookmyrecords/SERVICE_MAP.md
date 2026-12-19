@@ -5,7 +5,7 @@
 
 ---
 
-## Category 1: CFO & Business Health Services (Primary Flagship Tier)
+## Category 1: Business Health & Advisory Services (Primary Flagship Tier)
 
 ### 1.1 Business Health Checkup
 - **What It Is**: A rapid, structured evaluation of overall business health across finance, compliance, sales, and operations, generating an indicative health score and preliminary diagnostic report.
@@ -30,19 +30,6 @@
   - Phased Business Improvement & Turnaround Roadmap.
 - **How BookMyRecords Helps**: Senior consultants review balance sheets, vendor aging, customer concentration, and operational workflows to diagnose the exact points of failure and prescribe concrete interventions.
 - **Relevant CTA**: `Book a Diagnostic Consultation` / `Request In-Depth Diagnostic`
-
-### 1.3 Hands-on Consulting & Growth Support (Supporting Offering)
-- **What It Is**: Dedicated 1-on-1 executive advisory and hand-holding, working shoulder-to-shoulder with the leadership team to implement operational changes and drive sustainable growth.
-- **Who Needs It**: Growing companies needing senior CFO capabilities without the overhead of a full-time executive salary, and founders scaling toward ₹5 Crore+ turnover.
-- **Problem It Solves**: The execution gap—strategic recommendations often fail because business owners lack the internal bandwidth or specialized skills to enforce financial controls and SOPs.
-- **What Customer Receives**:
-  - Scheduled 1-on-1 virtual or in-person advisory sessions.
-  - Customized Standard Operating Procedures (SOPs) for finance and operations.
-  - Dynamic Cash Flow Forecasting and Budgeting Models.
-  - Monthly Executive MIS Reviews and KPI monitoring.
-  - Departmental training and operational accountability.
-- **How BookMyRecords Helps**: BMR functions as an embedded strategic advisor, attending management reviews, holding teams accountable to budgets, and navigating growth roadblocks.
-- **Relevant CTA**: `Schedule 1-on-1 Consultation` / `Explore Advisory Retainers`
 
 ---
 
@@ -121,9 +108,8 @@
 
 | Service Name | Category | Primary Target Audience | Core Deliverable | Nav Route Target |
 |---|---|---|---|---|
-| **Business Health Checkup** | CFO & Business Health | All MSME owners & founders | Preliminary Score & Gap Report | `/business-health-checkup.html` (or `#health-checkup`) |
-| **Business Health Diagnostic** | CFO & Business Health | Mature / Stressed MSMEs | Forensic Audit & Turnaround Plan | `/business-health-diagnostic.html` |
-| **Hands-on Consulting** | CFO & Business Health | Scaling founders (₹1Cr–₹10Cr) | 1-on-1 Sessions, SOPs, Monthly MIS | `/consulting.html` |
+| **Business Health Checkup** | Business Health | All MSME owners & founders | Preliminary Score & Gap Report | `/business-health-checkup.html` (or `#health-checkup`) |
+| **Business Health Diagnostic** | Business Health | Mature / Stressed MSMEs | Forensic Audit & Turnaround Plan | `/business-health-diagnostic.html` |
 | **Accounting & Outsourcing** | Core Services | Startups, Traders, Service firms | Tally Bookkeeping, Monthly P&L/BS | `/accounting-outsourcing.html` |
 | **Taxation & Compliance** | Core Services | All operating businesses, NRIs | GST, TDS, Advance Tax, ITR | `/taxation.html` |
 | **Business Registration** | Core Services | New ventures & expanding firms | Incorporation, MOA, PAN/TAN, Gumasta | `/business-registration.html` |

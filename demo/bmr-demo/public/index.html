@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BookMyRecords - Pipeline Blueprint Demo</title>
+<style>
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--accent:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+header.topbar{background:#0f172a;color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:42px;height:42px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800}
+header h1{margin:0;font-size:19px}
+header p{margin:3px 0 0;color:#94a3b8;font-size:12.5px}
+.sys-pills{display:flex;gap:6px;flex-wrap:wrap}
+.layout{display:grid;grid-template-columns:400px 1fr;gap:18px;padding:18px;max-width:1600px;margin:0 auto;align-items:start}
+@media(max-width:1150px){.layout{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:15px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.section-head h2{margin:0}
+.run-state{font-size:12px;padding:4px 10px;border-radius:999px;background:#f1f5f9;color:#475569;font-weight:600}
+.run-state.running{background:#dbeafe;color:#1d4ed8}
+.run-state.done{background:#dcfce7;color:#166534}
+.run-state.error{background:#fee2e2;color:#991b1b}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+input[type=text],textarea{width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:13px}
+textarea{min-height:120px;resize:vertical;font-family:Consolas,monospace;font-size:12px}
+.drop{border:2px dashed #cbd5e1;border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:12.5px;cursor:pointer;margin-top:8px}
+.drop.drag{border-color:var(--accent);background:#eef4ff}
+.file-list{list-style:none;padding:0;margin:10px 0 0;max-height:200px;overflow:auto}
+.file-list li{display:flex;justify-content:space-between;gap:8px;padding:5px 6px;border-bottom:1px solid #f1f5f9;font-size:12px}
+.file-list button{border:0;background:#fee2e2;color:#991b1b;border-radius:6px;cursor:pointer;padding:1px 6px}
+.btn{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-secondary{background:#e2e8f0;color:#1e293b}
+.btn:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.check{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#334155;margin-top:10px}
+.check input{margin:0}
+.muted{color:var(--muted);font-size:12px}
+.err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-top:8px}
+.hidden{display:none}
+.conn-list{display:flex;flex-direction:column;gap:6px}
+.conn-row{display:flex;align-items:flex-start;gap:7px;font-size:12px}
+.conn-row .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none;background:#cbd5e1}
+.conn-row .dot.ok{background:#16a34a}
+.conn-row .dot.bad{background:#dc2626}
+.conn-row .dot.warn{background:#d97706}
+.conn-label{width:118px;flex:none;color:#334155;font-weight:600}
+.conn-val{color:#475569;word-break:break-word}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px}
+@media(max-width:900px){.flow{grid-template-columns:1fr}}
+.stage{position:relative;border:1px solid var(--line);border-left:4px solid #cbd5e1;border-radius:10px;padding:11px 12px;background:#f8fafc;min-height:150px;transition:border-color .2s,background .2s}
+.stage.running{border-left-color:var(--accent);background:#eff6ff}
+.stage.done{border-left-color:#16a34a;background:#f0fdf4}
+.stage.error{border-left-color:#dc2626;background:#fef2f2}
+.stage.skipped{border-left-color:#d97706;background:#fffbeb}
+.stage:not(:nth-child(3n))::after{content:"->";position:absolute;right:-15px;top:50%;transform:translateY(-50%);color:#94a3b8;font-weight:700;font-size:13px}
+@media(max-width:900px){.stage::after{display:none}}
+.stage-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.stage .num{font-size:11px;font-weight:800;color:#64748b;letter-spacing:.08em}
+.stage-title{font-size:13.5px;font-weight:700}
+.stage-sub{font-size:11px;color:var(--muted);margin-top:1px;word-break:break-word}
+.stage-msg{font-size:12px;color:#334155;margin-top:7px;min-height:18px}
+.stage-dur{font-size:11px;color:#475569;margin-top:4px;font-family:Consolas,monospace}
+.stage-metrics{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.chip{font-size:10.5px;background:#e2e8f0;color:#334155;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.stage.done .chip{background:#dcfce7;color:#166534}
+.stage.running .chip{background:#dbeafe;color:#1d4ed8}
+.stage.error .chip{background:#fee2e2;color:#991b1b}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.pill.ok{background:#dcfce7;color:#166534}
+.pill.no{background:#f1f5f9;color:#475569}
+.pill.warn{background:#fef3c7;color:#92400e}
+.pill.bad{background:#fee2e2;color:#991b1b}
+.pill.run{background:#dbeafe;color:#1d4ed8}
+.live-log{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#f8fafc;padding:6px;font-family:Consolas,monospace;font-size:11.5px}
+.log-item{display:flex;gap:6px;padding:3px 5px;border-bottom:1px solid #eef2f6;align-items:flex-start}
+.log-time{color:#94a3b8;flex:none;width:58px;text-align:right}
+.log-badge{flex:none;font-size:10px;font-weight:700;padding:0 5px;border-radius:4px;background:#e2e8f0;color:#334155;text-transform:uppercase}
+.log-badge.stage{background:#dbeafe;color:#1d4ed8}
+.log-badge.file_done{background:#dcfce7;color:#166534}
+.log-badge.file_error,.log-badge.fatal{background:#fee2e2;color:#991b1b}
+.log-badge.log{background:#fef3c7;color:#92400e}
+.log-badge.result{background:#ede9fe;color:#5b21b6}
+.log-msg{flex:1;word-break:break-word}
+.log-item.error .log-msg{color:#991b1b}
+.log-detail{margin:2px 0 0 64px}
+.log-detail summary{cursor:pointer;color:#64748b;font-size:10.5px}
+.log-detail pre{margin:3px 0 0;font-size:10.5px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 7px;max-height:160px;overflow:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat .n{font-size:20px;font-weight:700}
+.stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+.tab.active{background:#0f172a;color:#fff;border-color:#0f172a}
+.panel{display:none}
+.panel.active{display:block}
+iframe{width:100%;height:920px;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eef2f6;vertical-align:top}
+th{background:#f8fafc;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);position:sticky;top:0}
+.scroll{max-height:620px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:300px;overflow:auto}
+.kv{width:100%;border-collapse:collapse;font-size:12.5px}
+.kv td{padding:5px 6px;border-bottom:1px solid #f1f5f9}
+.kv td:first-child{color:var(--muted);width:42%}
+.kv td:last-child{font-weight:600}
+.finding-block{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.finding-block h3{margin:0 0 8px;font-size:13px}
+.finding-block ul{margin:0;padding-left:18px;font-size:12.5px}
+.finding-block li{margin-bottom:3px}
+.df-step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#f8fafc}
+.df-step h3{margin:0 0 4px;font-size:13px}
+.df-step .df-body{font-size:12.5px;color:#334155}
+.df-arrow{text-align:center;color:#94a3b8;font-weight:700;font-size:13px;padding:2px 0}
+.df-grid{display:grid;grid-template-columns:1fr;gap:2px;max-width:820px}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">BMR</div>
+    <div>
+      <h1>BookMyRecords - Pipeline Blueprint Demo</h1>
+      <p>Every stage, file, fact, question and connection tracked live. Production flow is untouched.</p>
+    </div>
+  </div>
+  <div class="sys-pills" id="sysPills"><span class="pill no">checking services...</span></div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="card">
+      <h2>Connections &amp; runtime</h2>
+      <div id="connList" class="conn-list"><div class="muted">Checking services...</div></div>
+    </div>
+
+    <div class="card">
+      <h2>1. Mock intake data (preloaded)</h2>
+      <label>Business name</label>
+      <input type="text" id="business_name" placeholder="e.g. Sharma Traders Pvt Ltd">
+      <label>Contact name</label>
+      <input type="text" id="contact_name" placeholder="e.g. Rakesh Sharma">
+      <label>Phone</label>
+      <input type="text" id="phone" placeholder="+91 ...">
+      <label>UEN / GSTIN</label>
+      <input type="text" id="uen" placeholder="GSTIN or UEN">
+      <label>Intake form answers (JSON, mock answers)</label>
+      <textarea id="form_json" placeholder='{"tds_compliance": true}'></textarea>
+    </div>
+
+    <div class="card">
+      <h2>2. Mock documents (preloaded)</h2>
+      <div class="drop" id="drop">Drop more files here or click to choose<br><span>PDF (digital or scanned), XLSX, XLS, DOCX, CSV, TXT, JSON - max 25 files</span></div>
+      <input type="file" id="fileInput" multiple class="hidden" accept=".pdf,.xlsx,.xls,.xlsm,.docx,.csv,.tsv,.txt,.md,.json">
+      <ul class="file-list" id="fileList"></ul>
+      <label class="check"><input type="checkbox" id="ocrToggle" checked> OCR scanned pages (tesseract.js)</label>
+      <div class="row">
+        <button class="btn btn-primary" id="analyzeBtn" disabled>Run blueprint analysis</button>
+        <button class="btn btn-secondary" id="reloadBtn">Reload mock data</button>
+        <button class="btn btn-secondary" id="clearBtn">Clear files</button>
+      </div>
+      <div id="status" class="muted" style="margin-top:8px"></div>
+      <div id="errorBox" class="err hidden"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="card blueprint-card">
+      <div class="section-head">
+        <h2>Live pipeline blueprint</h2>
+        <div class="run-state" id="runState">Idle - mock data loaded, press Run blueprint analysis</div>
+      </div>
+      <div class="flow" id="flow"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Live activity log - every step as it happens</h2>
+        <span class="muted" id="logCount">0 events</span>
+      </div>
+      <div class="live-log" id="liveLog"><div class="muted">Waiting for run...</div></div>
+    </section>
+
+    <section id="results" class="hidden">
+      <div class="cards" id="statCards"></div>
+      <div class="card">
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-tab="report">Report Preview</button>
+          <button class="tab" data-tab="findings">Findings &amp; Gaps</button>
+          <button class="tab" data-tab="dataflow">Data Flow</button>
+          <button class="tab" data-tab="ai">AI &amp; Tokens</button>
+          <button class="tab" data-tab="files">File &amp; OCR Diagnostics</button>
+          <button class="tab" data-tab="facts">Extracted Facts</button>
+          <button class="tab" data-tab="questions">Internal 100 Questions</button>
+          <button class="tab" data-tab="trace">Trace Events</button>
+          <button class="tab" data-tab="raw">Raw JSON</button>
+        </div>
+        <div class="panel active" id="panel-report">
+          <div class="row" style="margin:0 0 10px;justify-content:flex-end">
+            <button class="btn btn-secondary" id="printReportBtn">Print / Save 5-Page PDF</button>
+          </div>
+          <iframe id="reportFrame" title="Customer report preview"></iframe>
+        </div>
+        <div class="panel" id="panel-findings"><div id="findingsBox"></div></div>
+        <div class="panel" id="panel-dataflow"><div id="dataflowBox"></div></div>
+        <div class="panel" id="panel-ai"><div id="aiBox"></div></div>
+        <div class="panel" id="panel-files"><div id="filesDiag"></div><div id="warnBox" style="margin-top:12px"></div></div>
+        <div class="panel" id="panel-facts">
+          <div class="scroll"><table id="factsTable"><thead><tr><th>Metric</th><th>Value</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="panel" id="panel-questions">
+          <div class="row" style="margin:0 0 8px">
+            <button class="btn btn-secondary" data-filter="all">All (100)</button>
+            <button class="btn btn-secondary" data-filter="verified">Verified</button>
+            <button class="btn btn-secondary" data-filter="not_assessed">Not assessed</button>
+            <input type="text" id="qSearch" placeholder="Search..." style="max-width:220px">
+          </div>
+          <div class="scroll"><table id="questionsTable"><thead><tr><th>#</th><th>ID</th><th>Category</th><th>Question</th><th>Status</th><th>Evidence</th><th>Source</th><th>Rating</th><th>Note</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="panel" id="panel-trace">
+          <div class="scroll"><table id="traceTable"><thead><tr><th>t (ms)</th><th>Type</th><th>Stage</th><th>Message</th><th>Details</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="panel" id="panel-raw">
+          <div class="row" style="margin:0 0 8px"><button class="btn btn-secondary" id="downloadJson">Download JSON</button></div>
+          <pre id="rawJson"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  var MOCK_CLIENT = {
+    business_name: 'Haniya Buildmate Private Limited',
+    contact_name: 'Abdul Said / Akhlakh Multani',
+    phone: 'Not listed in MCA',
+    uen: 'U45309RJ2022PTC082902',
+    form: {
+      tds_compliance: true,
+      roc_compliance: true,
+      compliance_calendar: true,
+      competitor_analysis: false,
+      abc_analysis: true,
+      purchase_comparison: true,
+      training_program: false,
+      performance_reviews: true,
+      daily_monitoring: true,
+      workflow_kpis: false,
+      delivery_efficiency: 3,
+      quality_control: true,
+      turnaround_tracking: true,
+      vendor_review: true,
+      internal_controls: true,
+      access_control: 3,
+      automation_processes: 2,
+      online_presence: 3,
+      technology_roi: false,
+      vision_objectives: true,
+      model_review: true,
+      market_demand: true,
+      competitive_position: 3,
+      new_markets: false,
+      expansion_plan: true,
+      strategic_review: true,
+      fraud_controls: true,
+      continuity_plan: false,
+      owner_dependency: 2,
+      succession_plan: false
+    }
+  };
+  var STAGES = [
+    { id: 'intake', num: '01', title: 'Intake & input', sub: 'Client details + uploaded documents' },
+    { id: 'parse', num: '02', title: 'Parse & OCR', sub: 'pdfjs / SheetJS / mammoth / CSV / tesseract.js / PyMuPDF' },
+    { id: 'extract', num: '03', title: 'Fact extraction', sub: 'tools/bmr-engine/extract.js' },
+    { id: 'assess', num: '04', title: '100-point assessment', sub: 'questions.js + score.js' },
+    { id: 'ai', num: '05', title: 'Deep AI audit', sub: 'Ollama 10-pillar interrogation (100 questions) + synthesis' },
+    { id: 'report', num: '06', title: 'Executive report', sub: 'report.js - 5-page Big-4 audit report + SVG charts' }
+  ];
+
+  var stageState = {};
+  var selectedFiles = [];
+  var lastResult = null;
+  var running = false;
+  var runStart = 0;
+  var qFilter = 'all';
+  var logCount = 0;
+
+  function resetStages() {
+    stageState = {};
+    STAGES.forEach(function (s) {
+      stageState[s.id] = { status: 'pending', message: 'Waiting', durationMs: null, metrics: [], extra: null };
+    });
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function statusPill(status) {
+    var map = { pending: ['no', 'pending'], running: ['run', 'running'], done: ['ok', 'done'], error: ['bad', 'error'], skipped: ['warn', 'skipped'] };
+    var m = map[status] || map.pending;
+    return '<span class="pill ' + m[0] + '">' + m[1] + '</span>';
+  }
+
+  function renderStages() {
+    var html = STAGES.map(function (s) {
+      var st = stageState[s.id] || { status: 'pending', message: 'Waiting', metrics: [] };
+      var dur = st.durationMs != null ? (st.durationMs / 1000).toFixed(2) + 's' : '';
+      var metrics = (st.metrics || []).map(function (m) { return '<span class="chip">' + esc(m) + '</span>'; }).join('');
+      return '<div class="stage ' + st.status + '" data-stage="' + s.id + '">' +
+        '<div class="stage-top"><span class="num">' + s.num + '</span>' + statusPill(st.status) + '</div>' +
+        '<div class="stage-title">' + esc(s.title) + '</div>' +
+        '<div class="stage-sub">' + esc(s.sub) + '</div>' +
+        '<div class="stage-msg">' + esc(st.message || '') + '</div>' +
+        (dur ? '<div class="stage-dur">' + dur + '</div>' : '') +
+        (metrics ? '<div class="stage-metrics">' + metrics + '</div>' : '') +
+        '</div>';
+    }).join('');
+    $('flow').innerHTML = html;
+  }
+
+  function addLog(ev) {
+    var el = $('liveLog');
+    if (logCount === 0) el.innerHTML = '';
+    logCount++;
+    $('logCount').textContent = logCount + ' event' + (logCount === 1 ? '' : 's');
+    var timeTxt = running ? '+' + ((Date.now() - runStart) / 1000).toFixed(2) + 's' : '';
+    var type = ev.type || 'log';
+    var item = document.createElement('div');
+    item.className = 'log-item' + (ev.level === 'error' ? ' error' : '');
+        var msg = '<span class="log-msg">' + esc(ev.message || '');
+    if (ev.detail) {
+      msg += '<details class="log-detail" style="margin:2px 0 0 0"><summary>details</summary><pre>' + esc(JSON.stringify(ev.detail, null, 2)) + '</pre></details>';
+    }
+    msg += '</span>';
+    item.innerHTML = '<span class="log-time">' + esc(timeTxt) + '</span><span class="log-badge ' + esc(type) + '">' + esc(type) + '</span>' + msg;
+    el.appendChild(item);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function renderConnections(sys) {
+    var rows = [];
+    function row(label, ok, text) {
+      var cls = ok === true ? 'ok' : (ok === false ? 'bad' : 'warn');
+      rows.push('<div class="conn-row"><span class="dot ' + cls + '"></span><span class="conn-label"">' + esc(label) + '</span><span class="conn-val">' + esc(text) + '</span></div>');
+    }
+    var o = sys.ollama || {};
+    var pm = (sys.parsers && sys.parsers.modules) || {};
+    var py = (sys.parsers && sys.parsers.pythonPymupdf) || {};
+    row('API service', true, 'bmr-demo, Node ' + sys.node + ', up ' + sys.uptimeSec + 's');
+    row('Ollama', !!o.reachable, o.reachable ? (o.model + ' (models: ' + (o.models || []).join(', ') + ')') : ('not reachable' + (o.error ? ': ' + o.error : '')));
+    row('pdfjs-dist', !!pm['pdfjs-dist'], pm['pdfjs-dist'] ? 'installed' : 'missing');
+    row('xlsx (SheetJS)', !!pm['xlsx'], pm['xlsx'] ? 'installed' : 'missing');
+    row('mammoth (DOCX)', !!pm['mammoth'], pm['mammoth'] ? 'installed' : 'missing');
+    row('tesseract.js', !!pm['tesseract.js'], pm['tesseract.js'] ? 'installed' : 'missing');
+    row('Python PyMuPDF', !!py.ok, py.ok ? (py.interpreter + ' ' + (py.info || '')) : 'not available');
+    row('Tesseract binary', !!sys.parsers.tesseractBin, sys.parsers.tesseractBin || 'not installed');
+    row('Engine extract.js', !!(sys.engine && sys.engine.extract), sys.engine && sys.engine.extract ? 'found' : 'missing');
+    row('Engine questions.js', !!(sys.engine && sys.engine.questions), sys.engine && sys.engine.questions ? 'found' : 'missing');
+    row('Engine score.js', !!(sys.engine && sys.engine.score), sys.engine && sys.engine.score ? 'found' : 'missing');
+    row('Built-in samples', sys.samples.count > 0, sys.samples.count + ' files');
+    $('connList').innerHTML = rows.join('');
+    $('sysPills').innerHTML = '<span class="pill ok">API live</span>' +
+      '<span class="pill ' + (o.reachable ? 'ok' : 'warn') + '">Ollama ' + (o.reachable ? 'ready' : 'offline') + '</span>' +
+      '<span class="pill ok">' + sys.samples.count + ' mock files</span>';
+  }
+
+  function renderFileList() {
+    var ul = $('fileList');
+    ul.innerHTML = '';
+    selectedFiles.forEach(function (f, idx) {
+      var li = document.createElement('li');
+      var name = document.createElement('span');
+      name.textContent = f.name + ' (' + Math.round((f.size || 0) / 1024) + ' KB)';
+      var rm = document.createElement('button');
+      rm.textContent = 'remove';
+      rm.onclick = function () { selectedFiles.splice(idx, 1); renderFileList(); };
+      li.appendChild(name);
+      li.appendChild(rm);
+      ul.appendChild(li);
+    });
+    $('analyzeBtn').disabled = selectedFiles.length === 0 || running;
+  }
+
+  function addFiles(fileObjs) {
+    fileObjs.forEach(function (f) {
+      if (!selectedFiles.some(function (x) { return x.name === f.name && x.size === f.size; })) selectedFiles.push(f);
+    });
+    renderFileList();
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result).replace(/^data:[^,]*,/, '')); };
+      r.onerror = function () { reject(r.error); };
+      r.readAsDataURL(file);
+    });
+  }
+
+  function fillMockClient() {
+    $('business_name').value = MOCK_CLIENT.business_name;
+    $('contact_name').value = MOCK_CLIENT.contact_name;
+    $('phone').value = MOCK_CLIENT.phone;
+    $('uen').value = MOCK_CLIENT.uen;
+    $('form_json').value = JSON.stringify(MOCK_CLIENT.form, null, 2);
+  }
+
+  async function loadMockData() {
+    fillMockClient();
+    showError('');
+    setStatus('Loading mock documents...');
+    try {
+      var res = await fetch('/api/samples');
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load samples');
+      selectedFiles = data.files.map(function (f) {
+        return { name: f.name, size: Math.round(f.dataBase64.length * 0.75), dataBase64: f.dataBase64 };
+      });
+      renderFileList();
+      setStatus('Mock data ready: ' + selectedFiles.length + ' documents preloaded. Click "Run blueprint analysis".');
+    } catch (err) {
+      setStatus('');
+      showError(err.message);
+    }
+  }
+
+  function setStatus(msg) { $('status').textContent = msg || ''; }
+  function showError(msg) {
+    msg = msg || '';
+    $('errorBox').textContent = msg;
+    $('errorBox').classList.toggle('hidden', !msg);
+  }
+
+  function readFilesFromInput(fileListObj) {
+    var arr = Array.prototype.slice.call(fileListObj || []);
+    if (!arr.length) return;
+    Promise.all(arr.map(function (f) {
+      return readFileAsBase64(f).then(function (b64) {
+        return { name: f.name, size: f.size, dataBase64: b64 };
+      });
+    })).then(function (objs) {
+      addFiles(objs);
+      setStatus('Added ' + objs.length + ' file(s). Total: ' + selectedFiles.length + '.');
+    }).catch(function (err) {
+      showError('Could not read file: ' + err.message);
+    });
+  }
+
+  function wireFileInputs() {
+    var drop = $('drop');
+    var input = $('fileInput');
+    drop.onclick = function () { input.click(); };
+    drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('drag'); };
+    drop.ondragleave = function () { drop.classList.remove('drag'); };
+    drop.ondrop = function (e) {
+      e.preventDefault();
+      drop.classList.remove('drag');
+      if (e.dataTransfer && e.dataTransfer.files) readFilesFromInput(e.dataTransfer.files);
+    };
+    input.onchange = function () {
+      readFilesFromInput(input.files);
+      input.value = '';
+    };
+  }
+
+  function wireButtons() {
+    $('reloadBtn').onclick = function () {
+      showError('');
+      loadMockData();
+    };
+    $('clearBtn').onclick = function () {
+      selectedFiles = [];
+      renderFileList();
+      setStatus('Files cleared.');
+      showError('');
+      $('results').classList.add('hidden');
+      lastResult = null;
+    };
+    $('analyzeBtn').onclick = onAnalyzeClick;
+  }
+
+  async function streamAnalyze(payload) {
+    var res = await fetch('/api/analyze/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      var errText = '';
+      try { errText = await res.text(); } catch (e) { errText = ''; }
+      var errMsg = 'HTTP ' + res.status;
+      try {
+        var parsed = JSON.parse(errText);
+        if (parsed && parsed.error) errMsg = parsed.error;
+      } catch (e2) {
+        if (errText) errMsg = errText.slice(0, 300);
+      }
+      throw new Error(errMsg);
+    }
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+    var buf = '';
+    while (true) {
+      var chunk = await reader.read();
+      if (chunk.done) break;
+      buf += decoder.decode(chunk.value, { stream: true });
+      var lines = buf.split('\n');
+      buf = lines.pop();
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line) continue;
+        try {
+          handleEvent(JSON.parse(line));
+        } catch (e) {
+          addLog({ type: 'log', level: 'warn', message: 'Unparseable stream line: ' + line.slice(0, 160) });
+        }
+      }
+    }
+    buf += decoder.decode();
+    buf = buf.trim();
+    if (buf) {
+      try {
+        handleEvent(JSON.parse(buf));
+      } catch (e) {
+        addLog({ type: 'log', level: 'warn', message: 'Unparseable trailing line: ' + buf.slice(0, 160) });
+      }
+    }
+  }
+
+  async function onAnalyzeClick() {
+    if (running) return;
+    showError('');
+    var form = null;
+    var formRaw = $('form_json').value.trim();
+    if (formRaw) {
+      try {
+        form = JSON.parse(formRaw);
+      } catch (e) {
+        showError('Intake form JSON is invalid: ' + e.message);
+        return;
+      }
+    }
+    if (selectedFiles.length === 0) {
+      showError('No files selected. Click "Reload mock data" first.');
+      return;
+    }
+    var client = {
+      business_name: $('business_name').value.trim(),
+      contact_name: $('contact_name').value.trim(),
+      phone: $('phone').value.trim(),
+      uen: $('uen').value.trim(),
+    };
+    if (form) client.form = form;
+    var payload = {
+      client: client,
+      files: selectedFiles.map(function (f) { return { name: f.name, dataBase64: f.dataBase64 }; }),
+      ocr: $('ocrToggle').checked,
+    };
+    running = true;
+    runStart = Date.now();
+    logCount = 0;
+    resetStages();
+    renderStages();
+    $('liveLog').innerHTML = '<div class="muted">Starting run...</div>';
+    $('logCount').textContent = '0 events';
+    $('results').classList.add('hidden');
+    $('runState').textContent = 'Running...';
+    $('runState').className = 'run-state running';
+    $('analyzeBtn').disabled = true;
+    $('analyzeBtn').textContent = 'Running...';
+    setStatus('Streaming live progress from the pipeline...');
+    try {
+      await streamAnalyze(payload);
+      setStatus('Done. Check the results tabs below.');
+    } catch (err) {
+      $('runState').textContent = 'Failed: ' + err.message;
+      $('runState').className = 'run-state error';
+      showError(err.message);
+      addLog({ type: 'fatal', level: 'error', message: err.message });
+    } finally {
+      running = false;
+      $('analyzeBtn').textContent = 'Run blueprint analysis';
+      $('analyzeBtn').disabled = selectedFiles.length === 0;
+    }
+  }
+
+  function metricsToChips(metrics, extra) {
+    var chips = [];
+    if (metrics) {
+      Object.keys(metrics).forEach(function (k) {
+        var v = metrics[k];
+        if (v === null || v === undefined) v = 'n/a';
+        chips.push(k + ': ' + v);
+      });
+    }
+    if (extra) chips = chips.concat(extra);
+    return chips;
+  }
+
+  function handleEvent(ev) {
+    if (!ev || !ev.type) return;
+    if (ev.type === 'run_start') {
+      var kb = Math.round((ev.files || []).reduce(function (a, f) { return a + (f.size || 0); }, 0) / 1024);
+      var st = stageState.intake;
+      st.status = 'done';
+      st.durationMs = 0;
+      st.message = (ev.files || []).length + ' file(s) received; client ' + (ev.client && ev.client.business_name ? ev.client.business_name : 'details empty') + '; intake form ' + ((ev.client && ev.client.formFields) ? ev.client.formFields.length : 0) + ' field(s)';
+      st.metrics = ['total: ' + kb + ' KB', 'OCR: ' + (ev.ocr ? 'on' : 'off'), 'Ollama: ' + (ev.ollama && ev.ollama.configured ? ev.ollama.model : 'not configured')];
+      stageState.parse.status = 'running';
+      stageState.parse.message = 'Starting parse...';
+      renderStages();
+      addLog({ type: 'run_start', message: 'Run started: ' + (ev.files || []).length + ' file(s), OCR ' + (ev.ocr ? 'enabled' : 'disabled') });
+      return;
+    }
+    if (ev.type === 'file_start') {
+      stageState.parse.status = 'running';
+      stageState.parse.message = 'Parsing ' + ev.index + '/' + ev.total + ': ' + ev.name;
+      renderStages();
+      addLog({ type: 'file_start', message: 'Parsing [' + ev.index + '/' + ev.total + '] ' + ev.name + ' (' + Math.round((ev.size || 0) / 1024) + ' KB' + (ev.ext ? ', ' + ev.ext : '') + ')' });
+      return;
+    }
+    if (ev.type === 'file_done') {
+      var parts = [ev.parser || 'parser', ((ev.durationMs || 0) / 1000).toFixed(2) + 's', (ev.textLength || 0) + ' chars'];
+      if (ev.pages != null) parts.push(ev.pages + ' page(s)');
+      if (ev.sheets != null) parts.push(ev.sheets + ' sheet(s)');
+      if (ev.ocrUsed) parts.push('OCR ' + (ev.ocrPages || 0) + ' page(s)' + (ev.ocrConfidence != null ? ' @ ' + ev.ocrConfidence + '%' : ''));
+      if ((ev.warnings || []).length) parts.push((ev.warnings || []).length + ' warning(s)');
+      stageState.parse.message = 'Parsed ' + ev.index + '/' + ev.total + ': ' + ev.name + ' (' + parts.join(', ') + ')';
+      renderStages();
+      addLog({ type: 'file_done', message: 'Parsed [' + ev.index + '/' + ev.total + '] ' + ev.name + ' - ' + parts.join(', '), detail: ev });
+      return;
+    }
+    if (ev.type === 'file_error') {
+      stageState.parse.message = 'Failed ' + ev.index + '/' + ev.total + ': ' + ev.name + ' - ' + ev.message;
+      renderStages();
+      addLog({ type: 'file_error', level: 'error', message: 'Failed [' + ev.index + '/' + ev.total + '] ' + ev.name + ': ' + ev.message });
+      return;
+    }
+    if (ev.type === 'log') {
+      addLog({ type: 'log', level: ev.level || 'info', message: ev.message });
+      return;
+    }
+    if (ev.type === 'ai_category_start') {
+      stageState.ai.status = 'running';
+      stageState.ai.message = 'Auditing pillar ' + ev.index + '/' + ev.total + ': ' + ev.categoryName + ' (' + ev.questionsCount + ' questions)';
+      renderStages();
+      addLog({ type: 'ai_category_start', message: 'Ollama auditing [' + ev.index + '/' + ev.total + '] ' + ev.categoryName + ' (' + ev.questionsCount + ' questions)...' });
+      return;
+    }
+    if (ev.type === 'ai_category_done') {
+      stageState.ai.message = 'Audited ' + ev.index + '/' + ev.total + ': ' + ev.categoryName + ' (' + ev.riskLevel + ' risk, ' + ((ev.durationMs || 0) / 1000).toFixed(1) + 's)';
+      renderStages();
+      addLog({ type: 'ai_category_done', message: 'Ollama completed [' + ev.index + '/' + ev.total + '] ' + ev.categoryName + ' -> ' + ev.riskLevel + ' risk (' + ((ev.durationMs || 0) / 1000).toFixed(1) + 's)' });
+      return;
+    }
+    if (ev.type === 'stage') {
+      if (ev.id === 'complete') {
+        $('runState').textContent = 'Completed in ' + ((ev.durationMs || 0) / 1000).toFixed(1) + 's';
+        $('runState').className = 'run-state done';
+        addLog({ type: 'stage', message: '[complete] ' + ev.status + ': ' + (ev.message || '') });
+        return;
+      }
+      var s = stageState[ev.id];
+      if (s) {
+        s.status = ev.status;
+        if (ev.message) s.message = ev.message;
+        if (ev.durationMs != null) s.durationMs = ev.durationMs;
+        var extra = [];
+        if (ev.model) extra.push('model: ' + ev.model);
+        if (ev.fallback) extra.push('fallback: yes');
+        if (ev.sections && ev.sections.length) extra.push('sections: ' + ev.sections.length);
+        s.metrics = metricsToChips(ev.metrics, extra);
+        if (ev.summary) s.extra = ev.summary;
+        if (ev.status === 'running') {
+          $('runState').textContent = 'Running stage: ' + ev.id;
+          $('runState').className = 'run-state running';
+        }
+        renderStages();
+      }
+      addLog({ type: 'stage', message: '[' + ev.id + '] ' + ev.status + ': ' + (ev.message || ''), detail: (ev.summary ? { summary: ev.summary } : null) });
+      return;
+    }
+    if (ev.type === 'result') {
+      lastResult = ev.result;
+      renderResult(ev.result, ev.elapsedMs);
+      addLog({ type: 'result', message: 'Result received: ' + ev.result.files.length + ' files, ' + ev.result.facts.length + ' facts, score ' + (ev.result.assessment.overallScore === null ? 'n/a' : ev.result.assessment.overallScore) + ', ' + ((ev.elapsedMs || 0) / 1000).toFixed(1) + 's' });
+      return;
+    }
+    if (ev.type === 'fatal') {
+      addLog({ type: 'fatal', level: 'error', message: 'Fatal: ' + ev.message });
+      return;
+    }
+    addLog({ type: ev.type, message: ev.message || JSON.stringify(ev) });
+  }
+
+  function statCard(n, label) {
+    return '<div class="stat"><div class="n">' + esc(n) + '</div><div class="l">' + esc(label) + '</div></div>';
+  }
+
+  function renderResult(r, elapsedMs) {
+    $('results').classList.remove('hidden');
+    var a = r.assessment || {};
+    var filesOk = (r.files || []).filter(function (f) { return !f.error; }).length;
+    var ocrPages = (r.files || []).reduce(function (sum, f) { return sum + (f.ocrPages || 0); }, 0);
+    var warnCount = (r.files || []).reduce(function (sum, f) { return sum + ((f.warnings || []).length); }, 0);
+    var aiLabel = a.aiSummary ? 'AI' : 'Template';
+    var cards = [
+      statCard(filesOk + '/' + (r.files || []).length, 'Files parsed'),
+      statCard((r.facts || []).length, 'Facts extracted'),
+      statCard((a.assessedCount || 0) + '/' + (a.totalQuestions || 100), 'Checkpoints verified'),
+      statCard((a.coveragePct != null ? a.coveragePct : 0) + '%', 'Coverage'),
+      statCard(a.overallScore === null || a.overallScore === undefined ? 'n/a' : a.overallScore, 'Overall score'),
+      statCard((a.overallBand && a.overallBand.band) || 'n/a', 'Band'),
+      statCard(ocrPages, 'OCR pages'),
+      statCard(aiLabel, 'Summary mode'),
+      statCard(((elapsedMs || (r.stageTimings && r.stageTimings.total) || 0) / 1000).toFixed(1) + 's', 'Total time'),
+    ];
+    $('statCards').innerHTML = cards.join('');
+
+    $('reportFrame').srcdoc = r.reportHtml || '<p>No report HTML returned.</p>';
+
+    renderFindings(r);
+    renderDataflow(r);
+    renderAiTelemetry(r);
+    renderFiles(r);
+    renderFacts(r);
+    renderQuestions();
+    renderTrace(r);
+    $('rawJson').textContent = JSON.stringify(r, null, 2);
+  }
+
+  function qLine(q) {
+    var rating = q.rating != null ? (q.rating + '/4' + (q.ratingWord ? ' (' + q.ratingWord + ')' : '')) : '-';
+    var ev = q.value === true ? 'present' : (q.value === false ? 'absent' : (q.value == null ? '-' : q.value));
+    return '<li><strong>#' + esc(q.number) + '</strong> ' + esc(q.text) + ' <span class="muted">[' + esc(q.category_name || '') + ']</span> - ' + esc(rating) + ' - ' + esc(q.note || '') + ' <span class="muted">(' + esc(ev) + ')</span></li>';
+  }
+
+  function renderAiTelemetry(r) {
+    var a = r.assessment || {};
+    var meta = a.aiMeta || {};
+    var ai = a.aiAnalysis || null;
+    if (!ai) {
+      $('aiBox').innerHTML = '<div class="card" style="background:#fffbeb;border-color:#fde68a"><strong>AI Status: ' + esc(meta.status || 'skipped') + '</strong><br><span class="muted">' + esc(meta.reason || meta.error || 'Ollama not configured in this environment. Deterministic report synthesis used.') + '</span></div>';
+      return;
+    }
+    var html = '<div class="cards" style="margin-bottom:12px">' +
+      statCard(meta.model || '-', 'Single Model') +
+      statCard((meta.promptTokens || 0) + ' in', 'Input Tokens') +
+      statCard((meta.outputTokens || 0) + ' out', 'Output Tokens') +
+      statCard((meta.avgTokPerSec || '-') + ' t/s', 'Generation Speed') +
+      statCard(((meta.durationMs || 0) / 1000).toFixed(1) + 's', 'Total AI Time') +
+      statCard((meta.categoriesAnalyzed || 0) + '/10', 'Pillars Audited') +
+      '</div>';
+    html += '<h3 style="font-size:13px;margin:8px 0">Ollama Batch Calls (Prompt -> Raw JSON Output)</h3>';
+    html += (ai.calls || []).map(function (c) {
+      return '<div class="card" style="margin-bottom:10px;background:#f8fafc">' +
+        '<div style="display:flex;justify-content:space-between;margin-bottom:6px"><strong>' + esc(c.batch) + '</strong><span class="muted">' + esc(c.promptTokens) + ' in / ' + esc(c.outputTokens) + ' out | ' + esc(c.tokPerSec || '-') + ' tok/s | load ' + esc(c.loadSec) + 's | eval ' + esc(c.evalSec) + 's</span></div>' +
+        '<details style="margin-bottom:6px"><summary style="cursor:pointer;font-size:12px;font-weight:600">Input Prompt Sent</summary><pre style="white-space:pre-wrap;font-size:11px;background:#fff;padding:8px;border:1px solid #e2e8f0;border-radius:6px">' + esc(c.promptPreview) + '</pre></details>' +
+        '<details open><summary style="cursor:pointer;font-size:12px;font-weight:600">Raw Ollama JSON Output (converted directly into 5-page report)</summary><pre style="white-space:pre-wrap;font-size:11px;background:#0f172a;color:#e2e8f0;padding:8px;border-radius:6px">' + esc(c.rawOutput) + '</pre></details>' +
+        '</div>';
+    }).join('');
+    $('aiBox').innerHTML = html;
+  }
+
+  function renderFindings(r) {
+    var a = r.assessment || {};
+    var html = '';
+    html += '<div class="finding-block"><h3>Coverage summary</h3><table class="kv">' +
+      '<tr><td>Total questions</td><td>' + esc(a.totalQuestions) + '</td></tr>' +
+      '<tr><td>Verified (evidence found)</td><td>' + esc(a.assessedCount) + '</td></tr>' +
+      '<tr><td>Not assessed (missing evidence - NOT penalised)</td><td>' + esc(a.notAssessedCount) + '</td></tr>' +
+      '<tr><td>Coverage</td><td>' + esc(a.coveragePct) + '%</td></tr>' +
+      '<tr><td>Overall score</td><td>' + esc(a.overallScore == null ? 'n/a' : a.overallScore) + (a.overallBand ? ' (' + esc(a.overallBand.band) + ')' : '') + '</td></tr>' +
+      '</table></div>';
+
+    html += '<div class="finding-block"><h3>Weak areas - rating 1-2 (' + ((a.weak || []).length) + ')</h3><ul>' + ((a.weak || []).map(qLine).join('') || '<li class="muted">None</li>') + '</ul></div>';
+    html += '<div class="finding-block"><h3>Strong areas - rating 3-4 (' + ((a.strong || []).length) + ')</h3><ul>' + ((a.strong || []).map(qLine).join('') || '<li class="muted">None</li>') + '</ul></div>';
+    var notA = (a.questions || []).filter(function (q) { return q.status !== 'verified'; });
+    html += '<div class="finding-block"><h3>Not assessed - missing evidence (' + notA.length + ')</h3><ul>' + (notA.map(qLine).join('') || '<li class="muted">None</li>') + '</ul></div>';
+
+    var cats = a.categories || [];
+    html += '<div class="finding-block"><h3>Category scores</h3><table class="kv"><tr><td><strong>Category</strong></td><td><strong>Score</strong></td><td><strong>Band</strong></td><td><strong>Verified / Not assessed</strong></td></tr>' +
+      cats.map(function (c) {
+        return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.score == null ? 'n/a' : c.score) + '</td><td>' + esc(c.band) + '</td><td>' + esc(c.assessed) + ' / ' + esc(c.not_assessed) + '</td></tr>';
+      }).join('') + '</table></div>';
+
+    var cuts = a.fixedCuts || [];
+    html += '<div class="finding-block"><h3>Threshold cut fixes applied (' + cuts.length + ')</h3>' +
+      (cuts.length ? '<ul>' + cuts.map(function (c) {
+        return '<li>#' + esc(c.number) + ' (' + esc(c.id) + ') metric <code>' + esc(c.metric) + '</code>: original [' + esc((c.original || []).join(', ')) + '] -> fixed [' + esc((c.fixed || []).join(', ')) + ']</li>';
+      }).join('') + '</ul>' : '<div class="muted">No descending threshold cuts found.</div>') + '</div>';
+
+    $('findingsBox').innerHTML = html;
+  }
+
+  function renderDataflow(r) {
+    var t = r.stageTimings || {};
+    var a = r.assessment || {};
+    var ai = a.aiMeta || {};
+    var steps = [
+      { title: '01 Intake', body: (r.files || []).length + ' file(s) from ' + esc((r.client && r.client.business_name) || 'unknown client') + '; intake form ' + (r.client && r.client.form ? Object.keys(r.client.form).length : 0) + ' field(s)' },
+      { title: '02 Parse & OCR', body: (r.files || []).map(function (f) {
+          return esc(f.source) + ': ' + (f.error ? 'ERROR ' + esc(f.error) : esc(f.parser || 'parser') + ', ' + (f.textLength || 0) + ' chars' + (f.ocrUsed ? ', OCR ' + (f.ocrPages || 0) + ' page(s)' : ''));
+        }).join('<br>') || 'No files', dur: t.parse },
+      { title: '03 Fact extraction', body: (r.facts || []).length + ' facts from ' + (r.docTypes || []).length + ' doc section(s): ' + (r.docTypes || []).map(function (d) { return esc(d.type || d); }).join(', '), dur: t.extract },
+      { title: '04 100-point assessment', body: a.assessedCount + ' verified, ' + a.notAssessedCount + ' not assessed, coverage ' + a.coveragePct + '%, score ' + (a.overallScore == null ? 'n/a' : a.overallScore) + (a.overallBand ? ' (' + a.overallBand.band + ')' : '') + ', cut fixes ' + (a.fixedCuts || []).length, dur: t.assess },
+      { title: '05 Deep AI audit (Ollama)', body: 'status: ' + esc(ai.status || 'n/a') + '; model: ' + esc(ai.model || 'n/a') + (ai.fallback ? ' (fallback)' : '') + '; pillars: ' + esc(ai.categoriesAnalyzed == null ? 'n/a' : ai.categoriesAnalyzed + '/10') + '; questions: ' + esc(ai.questionsCovered == null ? 'n/a' : ai.questionsCovered) + (ai.error ? '; error: ' + esc(ai.error) : ''), dur: t.ai },
+      { title: '06 Executive report', body: '5-page audit report HTML: ' + ((r.reportHtml || '').length) + ' chars; AI synthesis in report: ' + (a.aiAnalysis ? 'yes' : 'no (deterministic fallback)') + '; generated ' + esc(r.generatedAt || ''), dur: t.report },
+      { title: 'Done', body: 'Total pipeline time ' + ((t.total || 0) / 1000).toFixed(2) + 's; errors: ' + (r.errors || []).length + '; trace events: ' + (r.trace || []).length },
+    ];
+    var html = '<div class="df-grid">' + steps.map(function (s, i) {
+      var dur = s.dur != null ? ' <span class="muted">(' + (s.dur / 1000).toFixed(2) + 's)</span>' : '';
+      return '<div class="df-step"><h3>' + esc(s.title) + dur + '</h3><div class="df-body">' + s.body + '</div></div>' + (i < steps.length - 1 ? '<div class="df-arrow">&#9660;</div>' : '');
+    }).join('') + '</div>';
+    $('dataflowBox').innerHTML = html;
+  }
+
+  function renderFiles(r) {
+    var rows = (r.files || []).map(function (f) {
+      var status = f.error ? '<span class="pill bad">error</span>' : '<span class="pill ok">ok</span>';
+      var ocr = f.ocrUsed ? (f.ocrPages || 0) + ' pg' + (f.ocrConfidence != null ? ' @ ' + f.ocrConfidence + '%' : '') : 'no';
+      var warn = (f.warnings || []).length ? '<details><summary>' + f.warnings.length + '</summary>' + esc(f.warnings.join(' | ')) + '</details>' : '0';
+      var prev = f.preview ? '<details><summary>preview</summary><pre style="white-space:pre-wrap;font-size:11px">' + esc(f.preview.slice(0, 600)) + '</pre></details>' : '';
+      return '<tr><td>' + esc(f.source) + prev + '</td><td>' + Math.round((f.size || 0) / 1024) + ' KB</td><td>' + esc(f.ext || '') + '</td><td>' + esc(f.parser || '-') + '</td><td>' + esc(f.pages == null ? '-' : f.pages) + '</td><td>' + esc(f.sheets == null ? '-' : f.sheets) + '</td><td>' + esc(ocr) + '</td><td>' + esc(f.textLength || 0) + '</td><td>' + esc(f.docsCount || 0) + '</td><td>' + ((f.durationMs || 0) / 1000).toFixed(2) + 's</td><td>' + warn + '</td><td>' + status + '</td></tr>';
+    }).join('');
+    $('filesDiag').innerHTML = '<div class="scroll"><table><thead><tr><th>File</th><th>Size</th><th>Ext</th><th>Parser</th><th>Pages</th><th>Sheets</th><th>OCR</th><th>Chars</th><th>Docs</th><th>Time</th><th>Warnings</th><th>Status</th></tr></thead><tbody>' + (rows || '<tr><td colspan="12" class="muted">No files</td></tr>') + '</tbody></table></div>';
+
+    var notes = [];
+    (r.files || []).forEach(function (f) {
+      (f.warnings || []).forEach(function (w) { notes.push('<li><strong>' + esc(f.source) + '</strong>: ' + esc(w) + '</li>'); });
+    });
+    (r.errors || []).forEach(function (e) { notes.push('<li class="err"><strong>' + esc(e.source) + '</strong>: ' + esc(e.message) + '</li>'); });
+    $('warnBox').innerHTML = '<h3 style="margin:0 0 6px;font-size:13px">Warnings &amp; errors (' + notes.length + ')</h3>' + (notes.length ? '<ul>' + notes.join('') + '</ul>' : '<div class="muted">No warnings or errors.</div>');
+  }
+
+  function renderFacts(r) {
+    var rows = (r.facts || []).map(function (f) {
+      var val = typeof f.value === 'object' ? JSON.stringify(f.value) : String(f.value);
+      var src = f.source ? '<span class="pill ok">' + esc(f.source) + '</span>' : '<span class="pill warn">derived</span>';
+      return '<tr><td><code>' + esc(f.key) + '</code></td><td>' + esc(val) + '</td><td>' + src + '</td></tr>';
+    }).join('');
+    $('factsTable').querySelector('tbody').innerHTML = rows || '<tr><td colspan="3" class="muted">No facts</td></tr>';
+  }
+
+  function renderQuestions() {
+    if (!lastResult) return;
+    var qs = (lastResult.assessment && lastResult.assessment.questions) || [];
+    var search = ($('qSearch').value || '').trim().toLowerCase();
+    var rows = qs.filter(function (q) {
+      if (qFilter === 'verified' && q.status !== 'verified') return false;
+      if (qFilter === 'not_assessed' && q.status !== 'not_assessed') return false;
+      if (search) {
+        var hay = (q.id + ' ' + q.category_name + ' ' + q.text + ' ' + (q.note || '') + ' ' + (q.source || '')).toLowerCase();
+        if (hay.indexOf(search) === -1) return false;
+      }
+      return true;
+    }).map(function (q) {
+      var ev = q.value === true ? 'yes' : (q.value === false ? 'no' : (q.value == null ? '-' : String(q.value) + (q.unit ? ' ' + q.unit : '')));
+      var pill = q.status === 'verified' ? '<span class="pill ok">verified</span>' : '<span class="pill no">not assessed</span>';
+      var rating = q.rating != null ? q.rating + '/4 (' + (q.ratingWord || '') + ')' : '-';
+      return '<tr><td>' + esc(q.number) + '</td><td><code>' + esc(q.id) + '</code></td><td>' + esc(q.category_name) + '</td><td>' + esc(q.text) + '</td><td>' + pill + '</td><td>' + esc(ev) + '</td><td>' + esc(q.source || '-') + '</td><td>' + esc(rating) + '</td><td>' + esc(q.note || '') + '</td></tr>';
+    }).join('');
+    $('questionsTable').querySelector('tbody').innerHTML = rows || '<tr><td colspan="9" class="muted">No matching questions</td></tr>';
+  }
+
+  function renderTrace(r) {
+    var rows = (r.trace || []).map(function (ev) {
+      var stage = ev.id || ev.stage || '';
+      var msg = ev.message || (ev.type === 'file_done' ? ('Parsed ' + ev.name) : ev.type);
+      var detail = JSON.stringify(ev);
+      return '<tr><td>' + esc(ev.tMs == null ? '' : ev.tMs) + '</td><td><span class="log-badge ' + esc(ev.type) + '">' + esc(ev.type) + '</span></td><td>' + esc(stage) + '</td><td>' + esc(msg) + '</td><td><details><summary>json</summary><pre style="white-space:pre-wrap;font-size:11px;max-width:420px">' + esc(detail) + '</pre></details></td></tr>';
+    }).join('');
+    $('traceTable').querySelector('tbody').innerHTML = rows || '<tr><td colspan="5" class="muted">No trace events</td></tr>';
+  }
+
+  function wireTabs() {
+    var tabs = $('tabs').querySelectorAll('.tab');
+    Array.prototype.forEach.call(tabs, function (btn) {
+      btn.onclick = function () {
+        Array.prototype.forEach.call(tabs, function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var panels = document.querySelectorAll('.panel');
+        Array.prototype.forEach.call(panels, function (p) { p.classList.remove('active'); });
+        var target = $('panel-' + btn.getAttribute('data-tab'));
+        if (target) target.classList.add('active');
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-filter]'), function (btn) {
+      btn.onclick = function () {
+        qFilter = btn.getAttribute('data-filter') || 'all';
+        renderQuestions();
+      };
+    });
+    $('qSearch').oninput = renderQuestions;
+    $('printReportBtn').onclick = function () {
+      var frame = $('reportFrame');
+      if (!frame || !lastResult || !lastResult.reportHtml) return;
+      var win = window.open('', '_blank', 'width=960,height=800');
+      if (win) {
+        win.document.open();
+        win.document.write(lastResult.reportHtml);
+        win.document.close();
+        win.focus();
+        setTimeout(function () { win.print(); }, 350);
+      }
+    };
+    $('downloadJson').onclick = function () {
+      if (!lastResult) return;
+      var blob = new Blob([JSON.stringify(lastResult, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'bmr-demo-result.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    };
+  }
+
+  function init() {
+    wireFileInputs();
+    wireButtons();
+    wireTabs();
+    resetStages();
+    renderStages();
+    fetch('/api/system').then(function (res) { return res.json(); }).then(function (sys) {
+      renderConnections(sys);
+    }).catch(function (err) {
+      $('connList').innerHTML = '<div class="err">System check failed: ' + esc(err.message) + '</div>';
+      $('sysPills').innerHTML = '<span class="pill bad">API unreachable</span>';
+    });
+    loadMockData();
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>

@@ -33,6 +33,7 @@ module.exports = function handler(req, res) {
       timestamp: new Date().toISOString(),
       engine: 'Node.js Serverless Runtime',
       ai_mode: enabled ? 'live_ai' : 'synthetic_mock',
+      ai_provider: enabled ? ai.getAiConfig().provider : 'synthetic_generator',
       provider: enabled ? ai.getEngineLabel() : 'synthetic_generator',
       environment: process.env.NODE_ENV || 'production'
     });

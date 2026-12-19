@@ -7,7 +7,10 @@ api/
 storage/
 tests/
 dashboard/
+demo/
+tools/
 dev/
 docs/
 *.md
 *.pdf
+!assets/samples/Haniya_Buildmate_AOC4_FY23.pdf

@@ -124,10 +124,31 @@
     $(".header-sidebar").removeClass("slide");
   });
 
-  jQuery(".dropdown-icon").on("click", function () {
-    jQuery(this).toggleClass("active").next("ul").slideToggle();
-    jQuery(this).parent().siblings().children("ul").slideUp();
-    jQuery(this).parent().siblings().children(".active").removeClass("active");
+  function toggleMobileSubmenu($trigger) {
+    var $li = $trigger.closest("li.menu-item-has-children");
+    var $icon = $li.children(".dropdown-icon");
+    var $submenu = $li.children("ul.sub-menu");
+    var isOpen = $icon.hasClass("active");
+    if (isOpen) {
+      $icon.removeClass("active");
+      $submenu.stop(true, true).slideUp();
+    } else {
+      $icon.addClass("active");
+      $submenu.stop(true, true).slideDown();
+      $li.siblings().children("ul.sub-menu").stop(true, true).slideUp();
+      $li.siblings().children(".dropdown-icon").removeClass("active");
+    }
+  }
+  jQuery(".dropdown-icon").on("click", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleMobileSubmenu(jQuery(this));
+  });
+  jQuery(".main-menu a.drop-down").on("click", function (e) {
+    if (window.innerWidth <= 991 || jQuery(this).closest(".main-menu").hasClass("show-menu")) {
+      e.preventDefault();
+      toggleMobileSubmenu(jQuery(this));
+    }
   });
 
   // Style-4 fixed header: solid nav on scroll (inner pages with breadcrumb hero)
@@ -205,16 +226,18 @@
   // ====================
 
   //Video popup
-  $('[data-fancybox="gallery"]').fancybox({
-    buttons: ["close"],
-    loop: false,
-    protect: true,
-  });
-  $('[data-fancybox="gallery2"]').fancybox({
-    buttons: ["close"],
-    loop: false,
-    protect: true,
-  });
+  if ($.fn.fancybox) {
+    $('[data-fancybox="gallery"]').fancybox({
+      buttons: ["close"],
+      loop: false,
+      protect: true,
+    });
+    $('[data-fancybox="gallery2"]').fancybox({
+      buttons: ["close"],
+      loop: false,
+      protect: true,
+    });
+  }
   // ====================
   // Sliders
   // ====================

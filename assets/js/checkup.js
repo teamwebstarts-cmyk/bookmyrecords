@@ -9,13 +9,21 @@
 
 (function () {
   const API_BASE = (typeof window !== 'undefined' && window.BMR_API_URL) ? window.BMR_API_URL.replace(/\/+$/, '') : '';
+  function resolveApiUrl(url) {
+    if (!url) return url;
+    const s = String(url);
+    if (/^https?:\/\//i.test(s)) return s;
+    return API_BASE + (s.startsWith('/') ? s : '/' + s);
+  }
   const TOTAL_INTAKE_STEPS = 2;   // Profile → Documents; step 3 is Analysis
   const ANALYSIS_STEP = 3;
   const NOTES_MAX = 400;
   const validExtensions = ['.pdf', '.xlsx', '.xls', '.csv'];
   const MAX_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB ceiling (4,194,304 bytes)
-  /** Trial: first N sheets are readable; page N+1 onward use the lock stage. */
+  /** Trial: first N sheets are readable; page N+1 onward use the lock stage when lock is enabled. */
   const TRIAL_UNLOCKED_PAGES = 2;
+  /** Lock is pending until visual inspection of the full A4 report is complete. */
+  const TRIAL_LOCK_ENABLED = false;
 
   // --- Global Assessment State ---
   const state = {
@@ -650,28 +658,39 @@
   }
 
   // --- Fill Sample / Mock Data ---
-  function fillSampleData() {
-    if (elements.companyName) elements.companyName.value = 'Apex Precision Engineering Pvt Ltd';
-    if (elements.contactName) elements.contactName.value = 'Vikramaditya Shinde';
-    if (elements.contactEmail) elements.contactEmail.value = 'vikram@apexengineering.in';
+  async function fillSampleData() {
+    if (elements.companyName) elements.companyName.value = 'Haniya Buildmate Private Limited';
+    if (elements.contactName) elements.contactName.value = 'Abdul Said';
+    if (elements.contactEmail) elements.contactEmail.value = 'accounts@haniyabuildmate.in';
     if (elements.contactPhone) elements.contactPhone.value = '9826011223';
-    if (elements.industry) elements.industry.value = 'Manufacturing & Engineering';
-    if (elements.turnoverBand) elements.turnoverBand.value = '5Cr - 10Cr';
+    if (elements.industry) elements.industry.value = 'Construction & Real Estate';
+    if (elements.turnoverBand) elements.turnoverBand.value = 'Under 50 Lakhs';
     if (elements.businessNotes) {
-      elements.businessNotes.value = 'Debtor delays, GST notices, No SOPs';
+      elements.businessNotes.value = 'CIN: U45309RJ2022PTC082902. AOC-4 FY23 financials attached. Review working capital, cash runway, GST/ROC compliance, and SOP documentation.';
     }
     if (elements.consentCheckbox) elements.consentCheckbox.checked = true;
 
     updateNotesCounter();
     syncChipStates();
 
-    // Attach mock file object for testing dropzone & multipart payload
+    // Attach real Haniya Buildmate AOC-4 PDF for repeatable end-to-end testing
     try {
-      const mockBlob = new Blob(['Mock financial trial balance and P&L data for testing.'], { type: 'application/pdf' });
-      const mockFile = new File([mockBlob], 'Apex_FY25_Financial_Summary.pdf', { type: 'application/pdf' });
-      handleFileSelection(mockFile);
+      const resp = await fetch('/assets/samples/Haniya_Buildmate_AOC4_FY23.pdf');
+      if (resp.ok) {
+        const pdfBlob = await resp.blob();
+        const sampleFile = new File([pdfBlob], 'Haniya_Buildmate_AOC4_FY23.pdf', { type: 'application/pdf' });
+        handleFileSelection(sampleFile);
+      } else {
+        throw new Error('Sample PDF fetch failed');
+      }
     } catch (e) {
-      // Blob/File unavailable — ignore
+      try {
+        const mockBlob = new Blob(['Haniya Buildmate Private Limited (CIN U45309RJ2022PTC082902) sample financial summary.'], { type: 'application/pdf' });
+        const mockFile = new File([mockBlob], 'Haniya_Buildmate_AOC4_FY23.pdf', { type: 'application/pdf' });
+        handleFileSelection(mockFile);
+      } catch (_) {
+        // Blob/File unavailable — ignore
+      }
     }
 
     clearAllErrors();
@@ -740,7 +759,7 @@
         ],
         strategic_90_days: [
           'Document billing, quality and procurement SOPs.',
-          'Start quarterly CFO margin reviews by product line.'
+          'Start quarterly margin reviews by product line.'
         ]
       },
       missing_or_unverified_info: [
@@ -751,7 +770,7 @@
       consultation_agenda: [
         'Debtor recovery and working capital release.',
         'GST and TDS compliance review.',
-        'Fractional CFO and monthly MIS rollout.'
+        'Monthly MIS and financial review rollout.'
       ],
       disclaimer: 'AI-assisted preliminary assessment, subject to professional consultant review.'
     };
@@ -1046,10 +1065,10 @@
         : `${total} further ${total === 1 ? 'item' : 'items'} across ${sections} locked ${sections === 1 ? 'section' : 'sections'}.`;
     }
 
-    const nothingLocked = total === 0;
-    const trialGate = document.getElementById('report-pages')?.classList.contains('bmr-report-pages--trial');
+    const nothingLocked = total === 0 || !TRIAL_LOCK_ENABLED;
+    const trialGate = TRIAL_LOCK_ENABLED && document.getElementById('report-pages')?.classList.contains('bmr-report-pages--trial');
     if (nothingLocked && !trialGate) {
-      // Nothing to gate: reveal the continuation inline and drop the lock card.
+      // Nothing to gate (or lock disabled): reveal continuation and hide lock card.
       if (elements.reportLocked) elements.reportLocked.hidden = true;
       if (elements.reportLockedBody) {
         elements.reportLockedBody.removeAttribute('inert');
@@ -1071,10 +1090,26 @@
    * heading row, or one child of a section. A section that straddles a page
    * break is reopened on the next sheet as a continuation (no repeated rule).
    */
-  const A4_LIMIT_PX = 720; // Trial: more sheets so page 3+ can use the lock stage
+  const A4_LIMIT_PX = 900; // Full A4 usable height (~1123px sheet minus padding, header & footer)
 
   function collectSheetUnits(source) {
     const units = [];
+
+    const pushSectionChildren = (sec) => {
+      const sectionId = sec.getAttribute('aria-labelledby') || sec.getAttribute('aria-label') || sec.className;
+      Array.from(sec.children).forEach(node => {
+        if (node.id === 'report-findings-teaser' && !TRIAL_LOCK_ENABLED) {
+          node.hidden = true;
+          return;
+        }
+        units.push({
+          section: sectionId,
+          sectionEl: sec,
+          node,
+          isHead: node.classList.contains('bmr-report-shead')
+        });
+      });
+    };
 
     Array.from(source.children).forEach(child => {
       if (child.matches('.bmr-report-page__foot')) return;
@@ -1085,16 +1120,24 @@
         return;
       }
 
-      const sectionId = child.getAttribute('aria-labelledby') || child.className;
-      Array.from(child.children).forEach(node => {
-        units.push({
-          section: sectionId,
-          sectionEl: child,
-          node,
-          isHead: node.classList.contains('bmr-report-shead')
-        });
-      });
+      pushSectionChildren(child);
     });
+
+    if (!TRIAL_LOCK_ENABLED) {
+      const lockedBody = document.getElementById('report-locked-body');
+      if (lockedBody) {
+        lockedBody.removeAttribute('inert');
+        lockedBody.removeAttribute('aria-hidden');
+        Array.from(lockedBody.children).forEach(sec => {
+          if (sec.matches('.bmr-report-section')) pushSectionChildren(sec);
+        });
+      }
+      const nextStepsSheet = document.getElementById('report-page-nextsteps');
+      const nextStepsSec = nextStepsSheet && nextStepsSheet.querySelector('.bmr-report-nextsteps');
+      if (nextStepsSec) {
+        pushSectionChildren(nextStepsSec);
+      }
+    }
 
     return units;
   }
@@ -1104,15 +1147,16 @@
     article.className = 'bmr-report-page';
     article.setAttribute('data-page', String(index));
     article.setAttribute('data-generated', '1');
+    const reportId = escapeHtml((state.reportData && state.reportData.meta && state.reportData.meta.report_id) || 'BMR-2026-DIAG');
     article.innerHTML =
       '<div class="bmr-report-page__head">' +
-        '<span>Book My Records Analytics &middot; Business Advisory</span>' +
-        '<span>Page ' + index + ' of ' + total + ' &middot; Preliminary</span>' +
+        '<span>Book My Records Advisory &middot; Business Health Assessment</span>' +
+        '<span>Report ID: ' + reportId + '</span>' +
       '</div>' +
       '<div class="bmr-sheet__flow"></div>' +
       '<footer class="bmr-report-page__foot">' +
+        '<span>Book My Records Analytics Pvt. Ltd. &middot; Confidential</span>' +
         '<span>Page ' + index + ' of ' + total + '</span>' +
-        '<span>' + escapeHtml((state.reportData && state.reportData.meta && state.reportData.meta.report_id) || 'BMR-2026-DIAG') + '</span>' +
       '</footer>';
     return article;
   }
@@ -1229,14 +1273,21 @@
         }
 
         // A heading must not be the last thing on a sheet — push it forward too.
+        // Section units live inside a .bmr-report-section wrapper, so the trailing
+        // heading can sit one level below the flow's last child.
         const lastInFlow = current.flow.lastElementChild;
         let carry = null;
-        if (movedIsHead) {
-          carry = null;
-        } else if (lastInFlow && lastInFlow.classList &&
-                   lastInFlow.classList.contains('bmr-report-shead')) {
-          carry = lastInFlow;
-          carry.remove();
+        if (!movedIsHead && lastInFlow) {
+          const tail = (lastInFlow.classList && lastInFlow.classList.contains('bmr-report-section'))
+            ? lastInFlow.lastElementChild
+            : lastInFlow;
+          if (tail && tail.classList && tail.classList.contains('bmr-report-shead')) {
+            carry = tail;
+            carry.remove();
+            if (lastInFlow !== carry && lastInFlow.children.length === 0) {
+              lastInFlow.remove();
+            }
+          }
         }
 
         startSheet();
@@ -1457,6 +1508,36 @@
   function applyTrialReportLayout(pagesWrap) {
     if (!pagesWrap) return;
 
+    if (!TRIAL_LOCK_ENABLED) {
+      pagesWrap.classList.remove('bmr-report-pages--trial');
+      const teaser = document.getElementById('report-findings-teaser');
+      if (teaser) teaser.hidden = true;
+      const lockedTemplateSheet = pagesWrap.querySelector('.bmr-report-page--locked:not([data-generated="1"])');
+      if (lockedTemplateSheet) lockedTemplateSheet.remove();
+      const nextStepsShell = document.getElementById('report-page-nextsteps');
+      if (nextStepsShell) {
+        nextStepsShell.remove();
+      }
+      const allSheets = Array.from(
+        pagesWrap.querySelectorAll(':scope > .bmr-report-page:not(#report-sheet-source)')
+      );
+      const total = allSheets.length;
+      const reportId = (state.reportData && state.reportData.meta && state.reportData.meta.report_id) || 'BMR-2026-DIAG';
+      allSheets.forEach((sheet, idx) => {
+        const pageNo = idx + 1;
+        sheet.classList.remove('bmr-report-page--locked', 'bmr-report-page--trial-prelim');
+        sheet.setAttribute('data-page', String(pageNo));
+        const headRight = sheet.querySelector('.bmr-report-page__head span:last-child');
+        const footLeft = sheet.querySelector('.bmr-report-page__foot span:first-child');
+        const footRight = sheet.querySelector('.bmr-report-page__foot span:last-child');
+        if (headRight) headRight.textContent = 'Report ID: ' + reportId;
+        if (footLeft) footLeft.textContent = 'Book My Records Analytics Pvt. Ltd. \u00b7 Confidential';
+        if (footRight) footRight.textContent = 'Page ' + pageNo + ' of ' + total;
+      });
+      if (state.reportData) updateLockedState(state.reportData);
+      return;
+    }
+
     pagesWrap.classList.add('bmr-report-pages--trial');
 
     const nextSteps = document.getElementById('report-page-nextsteps');
@@ -1580,21 +1661,19 @@
     if (elements.reportFactDate) elements.reportFactDate.textContent = dateText;
     if (elements.reportFactDocument) {
       elements.reportFactDocument.textContent = runtimeMeta.document_attached
-        ? 'Received and read by the AI engine'
+        ? 'Received and reviewed in assessment'
         : 'None — self-reported profile only';
     }
-    // Make the AI/engine split explicit in the document body.
+    // Make the scoring/commentary split explicit in the document body.
     const factEngine = document.getElementById('report-fact-engine');
     if (factEngine) {
-      factEngine.textContent = runtimeMeta.engine === 'synthetic_generator'
-        ? 'Deterministic rubric, 24 criteria'
-        : 'Deterministic rubric, 24 criteria';
+      factEngine.textContent = 'Deterministic rubric, 24 criteria';
     }
     const factCommentary = document.getElementById('report-fact-commentary');
     if (factCommentary) {
       factCommentary.textContent = runtimeMeta.engine === 'synthetic_generator'
-        ? 'Structured template, consultant-reviewed'
-        : 'AI-generated, consultant-reviewed';
+        ? 'Structured diagnostic, consultant-reviewed'
+        : 'Diagnostic commentary, consultant-reviewed';
     }
     if (elements.reportFactCompliance) {
       elements.reportFactCompliance.textContent = runtimeMeta.compliance || 'DPDP Act 2023 & IT Act 2000 zero-retention';
@@ -1669,9 +1748,10 @@
       elements.executiveSummaryText.textContent = report.executive_summary || '';
     }
 
-    // §4.1 Strengths — first 2 only
+    // §4.1 Strengths — show all when unlocked, first 2 in trial lock mode
     if (elements.keyStrengthsContainer) {
-      const strengths = Array.isArray(report.key_strengths) ? report.key_strengths.slice(0, 2) : [];
+      const allStrengths = Array.isArray(report.key_strengths) ? report.key_strengths : [];
+      const strengths = TRIAL_LOCK_ENABLED ? allStrengths.slice(0, 2) : allStrengths;
       elements.keyStrengthsContainer.innerHTML = strengths.map(s => {
         const isObj = s && typeof s === 'object';
         const title = isObj ? s.title : 'Strength';
@@ -1685,9 +1765,10 @@
       }).join('');
     }
 
-    // §4.2 Critical gaps — first 2 only
+    // §4.2 Critical gaps — show all when unlocked, first 2 in trial lock mode
     if (elements.criticalGapsContainer) {
-      const gaps = Array.isArray(report.critical_gaps) ? report.critical_gaps.slice(0, 2) : [];
+      const allGaps = Array.isArray(report.critical_gaps) ? report.critical_gaps : [];
+      const gaps = TRIAL_LOCK_ENABLED ? allGaps.slice(0, 2) : allGaps;
       elements.criticalGapsContainer.innerHTML = gaps.map(g => `
         <div class="bmr-report-kv">
           <div class="bmr-report-kv__head">
@@ -1770,10 +1851,11 @@
   // --- Persistence: store report now, release PDF only after booking ---
   function revealPdfLink(url) {
     if (!url) return;
-    state.pdfUrl = url;
+    const resolved = resolveApiUrl(url);
+    state.pdfUrl = resolved;
     if (elements.pdfBlock) elements.pdfBlock.hidden = false;
     if (elements.pdfLink) {
-      elements.pdfLink.href = url;
+      elements.pdfLink.href = resolved;
       elements.pdfLink.hidden = false;
     }
     if (elements.pdfStatus) elements.pdfStatus.textContent = 'Your full report PDF is ready.';
@@ -1790,7 +1872,7 @@
         return;
       }
       try {
-        const res = await fetch(`/api/checkup/report/${encodeURIComponent(reportId)}/status`);
+        const res = await fetch(`${API_BASE}/api/checkup/report/${encodeURIComponent(reportId)}/status`);
         if (!res.ok) return;
         const status = await res.json();
         if (status.status === 'booked' && status.pdfAvailable) {

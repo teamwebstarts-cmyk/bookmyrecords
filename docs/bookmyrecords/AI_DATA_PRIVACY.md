@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary & Privacy Commitment
 
-BookMyRecords provides fractional CFO guidance, business health assessments, forensic diagnostics, and hands-on consulting to Indian micro, small, and medium enterprises (MSMEs). Business owners entrust BookMyRecords with proprietary operational metrics, financial figures, and statutory compliance data.
+BookMyRecords provides financial advisory, business health assessments, forensic diagnostics, and ongoing MIS support to Indian micro, small, and medium enterprises (MSMEs). Business owners entrust BookMyRecords with proprietary operational metrics, financial figures, and statutory compliance data.
 
 Our privacy posture rests on a strict guiding rule: **No client financial records, operational metrics, or personal identifying information are ever used to train public artificial intelligence models, stored permanently without consent, or transferred to unauthorized third parties.**
 

@@ -81,7 +81,7 @@ function outsideBookMyRecords(message) {
   return asksToBuild || jailbreak;
 }
 
-const OUTSIDE_REPLY = 'I can only help with Book My Records Analytics. We cover business health checkup, diagnostic, CFO consulting, accounting, tax, registration, IPR and loan paperwork. I can’t write code or build a website. Tell me which of those you need.';
+const OUTSIDE_REPLY = 'I can only help with Book My Records Analytics. We cover business health checkup, diagnostic, financial advisory, accounting, tax, registration, IPR and loan paperwork. I can’t write code or build a website. Tell me which of those you need.';
 
 function toPlainChat(text) {
   return String(text || '')
@@ -96,7 +96,7 @@ function toPlainChat(text) {
 const SERVICE_FACTS = [
   '- Business Health Checkup: a finance and operations review of a company, with a score and a first report. It is not a medical test.',
   '- Business Health Diagnostic: a deeper review when that checkup shows a real problem.',
-  '- CFO and hands-on consulting: ongoing financial guidance, MIS and cash-flow support.',
+  '- Financial advisory and MIS: ongoing financial guidance, MIS and cash-flow support.',
   '- Accounting outsourcing: bookkeeping, reconciliations and monthly accounts.',
   '- Taxation and compliance: GST, income tax, TDS and returns, including NRI tax.',
   '- Business registration: company, LLP, partnership and the related licences.',
@@ -125,14 +125,82 @@ function buildSystemPrompt(context, pageContext) {
   ].join('\n\n');
 }
 
+function buildOllamaSystemPrompt(context, pageContext) {
+  const sources = (context || []).slice(0, 2).map((item, index) =>
+    '[S' + (index + 1) + ' ' + item.service + '] ' + String(item.content || '').slice(0, 220)
+  ).join('\n');
+  return [
+    'You are a Book My Records team member chatting one to one. Say "we", not "they". Stay inside Book My Records business services: business health checkup, business health diagnostic, financial advisory and MIS, accounting outsourcing, taxation and compliance (GST, income tax, TDS), business registration, IPR and trademark, loan paperwork and CMA. Never discuss medical tests. Never write code or build websites.',
+    'Reply in the visitor\'s language: English, Hindi, or natural Hinglish.',
+    'Answer the question asked. Use the service facts for what we offer and the excerpts for extra detail. Never invent prices, timelines, eligibility or guarantees.',
+    'Format every reply the same way: one short opening sentence, then 3 to 5 lines that each start with "- ", then one short question. Plain text only, no asterisks, no bold, no headings, no paragraphs.',
+    'If the message is a greeting or vague, list the main services as dash lines and ask which one they need. If they ask for something we do not do, say so in one short sentence and still answer the Book My Records part.',
+    'We are a consultancy, not a bank, NBFC, law firm or government office. Phone +91 96696 93315, email info@bookmyrecords.com. Never ask for PAN, Aadhaar, OTP or passwords.',
+    'Current page: ' + (pageContext || 'Book My Records website'),
+    'SERVICES:\n' + SERVICE_FACTS,
+    'EXCERPTS:\n' + (sources || 'No extra excerpts.')
+  ].join('\n');
+}
+
+function ollamaRoot(url) {
+  return String(url || '').trim().replace(/\/+$/, '').replace(/\/v1$/i, '').replace(/\/api\/chat$/i, '');
+}
+
+function isOllamaTarget(baseUrl) {
+  const provider = String(process.env.CHATBOT_AI_PROVIDER || '').trim().toLowerCase();
+  return provider === 'ollama' || /:11434(\/|$)/.test(baseUrl) || /ollama/i.test(baseUrl);
+}
+
 async function callModel({ message, history, context, pageContext }) {
   const baseUrl = String(process.env.CHATBOT_AI_BASE_URL || process.env.GROQ_BASE_URL || process.env.AI_BASE_URL || '').trim().replace(/\/+$/, '');
   const apiKey = String(process.env.CHATBOT_AI_API_KEY || process.env.GROQ_API_KEY || process.env.AI_API_KEY || '').trim();
   const model = String(process.env.CHATBOT_AI_MODEL || process.env.GROQ_MODEL || process.env.AI_MODEL || '').trim();
-  if (!baseUrl || !apiKey || !model || /^(replace|your-|optional)/i.test(apiKey)) {
+  const ollama = isOllamaTarget(baseUrl);
+  if (!baseUrl || !model || (!ollama && !apiKey) || (apiKey && /^(replace|your-|optional)/i.test(apiKey))) {
     const err = new Error('Chat assistant is not configured yet. Please contact our team at +91 96696 93315 or info@bookmyrecords.com.');
     err.status = 503;
     throw err;
+  }
+
+  if (ollama) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 240000);
+    try {
+      const response = await fetch(ollamaRoot(baseUrl) + '/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          stream: false,
+          think: false,
+          keep_alive: '15m',
+          messages: [
+            { role: 'system', content: buildOllamaSystemPrompt(context, pageContext) },
+            ...history.slice(-2).map(turn => ({ role: turn.role, content: turn.content })),
+            { role: 'user', content: redactSensitive(message) }
+          ],
+          options: { temperature: 0.3, num_ctx: 2048, num_predict: 260 }
+        }),
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        throw Object.assign(
+          new Error(response.status === 429 ? 'The assistant is busy right now. Please try again in a moment.' : 'The assistant service is temporarily unavailable. Please try again later.'),
+          { status: response.status === 429 ? 429 : 502 }
+        );
+      }
+      const data = await response.json();
+      const reply = data && data.message && data.message.content;
+      if (typeof reply !== 'string' || !reply.trim()) throw Object.assign(new Error('AI provider returned an empty answer.'), { status: 502 });
+      return toPlainChat(reply);
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw Object.assign(new Error('The assistant is taking longer than usual. Please try again.'), { status: 504 });
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   const messages = [
@@ -255,4 +323,4 @@ async function clearSessionHandler(req, res) {
   }
 }
 
-module.exports = { handleChat, clearSessionHandler, redactSensitive, retrieveKnowledge, _rateAllowed: rateAllowed };
+module.exports = { handleChat, clearSessionHandler, redactSensitive, retrieveKnowledge, buildOllamaSystemPrompt, _rateAllowed: rateAllowed };

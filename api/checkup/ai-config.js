@@ -12,7 +12,7 @@ const path = require('path');
 const CONFIG_DIR = path.join(__dirname, '..', '..', 'storage');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'ai-config.json');
 
-const DEFAULT_SYSTEM_PROMPT = `You are a senior Chartered Accountant (CA), Company Secretary (CS), and Virtual CFO advisor at Book My Records (India).
+const DEFAULT_SYSTEM_PROMPT = `You are a senior Chartered Accountant (CA), Company Secretary (CS), and senior financial advisor at Book My Records (India).
 Analyze the submitted Indian MSME / startup business health diagnostic data and produce a structured, actionable JSON report.
 Be specific to Indian compliance (GST, TDS, ITR, ROC/MCA, PF/ESIC, MSME), working capital, cash flow, and profitability.
 Always return valid JSON with keys: executive_summary, key_findings (array), top_risks (array), recommendations (array of {title, description, priority}).`;
@@ -20,7 +20,7 @@ Always return valid JSON with keys: executive_summary, key_findings (array), top
 const DEFAULT_TRAINING_GUIDELINES = `- Tone: Professional, consultative, practical, and easy for Indian business founders to act on.
 - Highlight statutory penalty risks (GST late fees, TDS defaults, ROC non-filing) clearly.
 - Prioritize quick 30-day financial & compliance wins before long-term restructuring.
-- Recommend relevant Book My Records services (Accounting Outsourcing, Virtual CFO, Taxation, Compliance) naturally where gaps exist.`;
+- Recommend relevant Book My Records services (Accounting Outsourcing, Financial Advisory, Taxation, Compliance) naturally where gaps exist.`;
 
 function clean(v) {
   if (typeof v !== 'string') return '';
@@ -29,21 +29,49 @@ function clean(v) {
   return s;
 }
 
+function isOllamaConfig(cfg) {
+  if (!cfg || typeof cfg !== 'object') return false;
+  const provider = clean(cfg.provider).toLowerCase();
+  const baseUrl = clean(cfg.baseUrl).toLowerCase();
+  return provider === 'ollama' || /:11434(\/|$)/.test(baseUrl) || /\/ollama(\/|$)/.test(baseUrl);
+}
+
 function getEnvDefaults() {
   const groqKey = clean(process.env.GROQ_API_KEY);
   const groqBase = clean(process.env.GROQ_BASE_URL).replace(/\/+$/, '');
   const useGroq = !!(groqKey && groqBase);
+  const explicitProvider = clean(process.env.AI_PROVIDER).toLowerCase();
+  const aiBase = clean(process.env.AI_BASE_URL).replace(/\/+$/, '');
+  const aiKey = clean(process.env.AI_API_KEY);
+  const aiModel = clean(process.env.AI_MODEL);
+  const ollamaMode = explicitProvider === 'ollama' || /:11434(\/|$)/.test(aiBase) || aiBase.toLowerCase().includes('ollama');
+
+  if (ollamaMode) {
+    return {
+      provider: 'ollama',
+      baseUrl: aiBase || 'http://127.0.0.1:11434/v1',
+      model: aiModel || 'qwen3.5:2b-q4_K_M',
+      apiKey: aiKey || 'ollama',
+      mockMode: process.env.AI_MOCK_MODE === 'true',
+      temperature: 0.15,
+      maxTokens: 4096,
+      reportStyle: 'detailed',
+      systemPrompt: DEFAULT_SYSTEM_PROMPT,
+      trainingGuidelines: DEFAULT_TRAINING_GUIDELINES,
+      updatedAt: null,
+    };
+  }
 
   return {
-    provider: useGroq ? 'groq' : 'deepseek',
+    provider: explicitProvider || (useGroq ? 'groq' : 'deepseek'),
     baseUrl: useGroq
       ? groqBase
-      : clean(process.env.AI_BASE_URL).replace(/\/+$/, '') || 'https://api.deepseek.com/v1',
+      : aiBase || 'https://api.deepseek.com/v1',
     model: useGroq
       ? clean(process.env.GROQ_MODEL) || 'openai/gpt-oss-120b'
-      : clean(process.env.AI_MODEL) || 'deepseek-chat',
-    apiKey: useGroq ? groqKey : clean(process.env.AI_API_KEY),
-    mockMode: process.env.AI_MOCK_MODE === 'true' || !(useGroq ? groqKey : clean(process.env.AI_API_KEY)),
+      : aiModel || 'deepseek-chat',
+    apiKey: useGroq ? groqKey : aiKey,
+    mockMode: process.env.AI_MOCK_MODE === 'true' || !(useGroq ? groqKey : aiKey),
     temperature: 0.15,
     maxTokens: 4096,
     reportStyle: 'detailed',
@@ -158,6 +186,7 @@ module.exports = {
   getPublicConfig,
   saveConfig,
   buildEffectiveSystemPrompt,
+  isOllamaConfig,
   DEFAULT_SYSTEM_PROMPT,
   DEFAULT_TRAINING_GUIDELINES,
 };

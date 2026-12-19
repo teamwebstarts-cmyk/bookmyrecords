@@ -1,0 +1,16 @@
+{
+  "name": "bmr-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Temporary BookMyRecords upload -> OCR/extract -> 100-question assessment -> report demo",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run-tests.js"
+  },
+  "dependencies": {
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^4.10.38",
+    "tesseract.js": "^7.0.0",
+    "xlsx": "^0.18.5"
+  }
+}

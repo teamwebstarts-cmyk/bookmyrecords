@@ -466,7 +466,7 @@ function generateSyntheticReport({ companyName, industry, turnoverBand, scores, 
   if (risk_band === 'Strong') {
     executiveSummary = `${companyName} demonstrates solid operational foundations and disciplined financial governance, achieving an overall health score of ${overall_score}/100 (${risk_band} band). The business exhibits robust capability in ${strongestPillar.pillar_name}. To accelerate expansion and optimize working capital, management should focus on closing minor operational variances and formalizing institutional governance.`;
   } else if (risk_band === 'Moderate') {
-    executiveSummary = `${companyName} shows encouraging commercial momentum with an overall health score of ${overall_score}/100 (${risk_band} band). While ${strongestPillar.pillar_name} reflects positive execution, noticeable structural bottlenecks in ${weakestPillar.pillar_name} (${weakestPillar.percentage}%) and ${secondWeakest.pillar_name} (${secondWeakest.percentage}%) restrain profitability and create cash-flow friction. Targeted SOP institutionalization and fractional CFO oversight will unlock immediate stability.`;
+    executiveSummary = `${companyName} shows encouraging commercial momentum with an overall health score of ${overall_score}/100 (${risk_band} band). While ${strongestPillar.pillar_name} reflects positive execution, noticeable structural bottlenecks in ${weakestPillar.pillar_name} (${weakestPillar.percentage}%) and ${secondWeakest.pillar_name} (${secondWeakest.percentage}%) restrain profitability and create cash-flow friction. Targeted SOP institutionalization and structured financial oversight will unlock immediate stability.`;
   } else if (risk_band === 'Vulnerable') {
     executiveSummary = `${companyName} is currently operating in a vulnerable business state with an overall health score of ${overall_score}/100 (${risk_band} band). Core vulnerabilities reside in ${weakestPillar.pillar_name} (${weakestPillar.percentage}%) and ${secondWeakest.pillar_name} (${secondWeakest.percentage}%), where ad-hoc processes and delayed reconciliations increase statutory and operational exposure. A structured 90-day stabilization roadmap is recommended to safeguard working capital.`;
   } else {
@@ -545,7 +545,7 @@ function generateSyntheticReport({ companyName, industry, turnoverBand, scores, 
   // Improvement Opportunities
   const improvementOpportunities = [
     {
-      initiative: 'Fractional CFO & Monthly MIS Institutionalization',
+      initiative: 'Monthly MIS & Financial Review Institutionalization',
       expected_outcome: 'Accurate 7-day monthly closing, unit economics visibility, and elimination of cash-flow surprises.',
       timeframe: 'First 30 Days'
     },
@@ -593,7 +593,7 @@ function generateSyntheticReport({ companyName, industry, turnoverBand, scores, 
     `Detailed review of the ${overall_score}/100 Health Score and root-cause analysis of the ${weakestPillar.pillar_name} gap.`,
     'Cash flow stabilization strategy and evaluation of working capital facility adequacy.',
     'Statutory risk mitigation roadmap for direct and indirect taxes.',
-    'Structuring an ongoing Fractional CFO and Hands-on Consulting engagement with BookMyRecords.'
+    'Structuring an ongoing financial advisory and monthly MIS engagement with BookMyRecords.'
   ];
 
   return {
@@ -633,7 +633,7 @@ function generateSyntheticReport({ companyName, industry, turnoverBand, scores, 
  */
 function buildGeminiPrompt({ companyName, industry, turnoverBand, scores, notes, fileInfo }) {
   return `You are a Senior Business Consultant at BookMyRecords (Indore, India).
-BookMyRecords provides fractional CFO guidance, business health assessments, forensic diagnostics, and hands-on consulting to Indian MSMEs, manufacturers, traders, and growing businesses.
+BookMyRecords provides financial advisory, business health assessments, forensic diagnostics, and ongoing MIS support to Indian MSMEs, manufacturers, traders, and growing businesses.
 
 Your task is to analyze the following business profile and deterministic health scores, and return a comprehensive, professional Business Health Assessment Report.
 
@@ -710,6 +710,274 @@ ${scores.pillar_scores.map(p => `      { "pillar_name": "${p.pillar_name}", "sco
 }`;
 }
 
+const OLLAMA_SYSTEM_PROMPT = 'You are a senior Chartered Accountant and senior financial advisor at Book My Records (India). Use only the facts in the user message. Never invent scores or figures. Return only valid JSON.';
+
+/**
+ * JSON schema for Ollama structured outputs. Keeps the small CPU model on a
+ * strict shape so the reply parses reliably within the token budget.
+ */
+const OLLAMA_REPORT_SCHEMA = {
+  type: 'object',
+  properties: {
+    executive_summary: { type: 'string' },
+    key_strengths: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { title: { type: 'string' }, explanation: { type: 'string' } },
+        required: ['title', 'explanation']
+      }
+    },
+    critical_gaps: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          pillar: { type: 'string' },
+          finding: { type: 'string' },
+          impact: { type: 'string' },
+          severity: { type: 'string', enum: ['High', 'Medium', 'Low'] }
+        },
+        required: ['pillar', 'finding', 'impact', 'severity']
+      }
+    },
+    key_observations: { type: 'array', items: { type: 'string' } },
+    risks_and_vulnerabilities: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          risk_title: { type: 'string' },
+          likelihood: { type: 'string', enum: ['High', 'Medium', 'Low'] },
+          impact_severity: { type: 'string', enum: ['Critical', 'Moderate', 'Minor'] },
+          mitigation: { type: 'string' }
+        },
+        required: ['risk_title', 'likelihood', 'impact_severity', 'mitigation']
+      }
+    },
+    improvement_opportunities: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          initiative: { type: 'string' },
+          expected_outcome: { type: 'string' },
+          timeframe: { type: 'string' }
+        },
+        required: ['initiative', 'expected_outcome', 'timeframe']
+      }
+    },
+    priority_action_plan: {
+      type: 'object',
+      properties: {
+        immediate_30_days: { type: 'array', items: { type: 'string' } },
+        medium_term_60_days: { type: 'array', items: { type: 'string' } },
+        strategic_90_days: { type: 'array', items: { type: 'string' } }
+      },
+      required: ['immediate_30_days', 'medium_term_60_days', 'strategic_90_days']
+    },
+    missing_or_unverified_info: { type: 'array', items: { type: 'string' } },
+    consultation_agenda: { type: 'array', items: { type: 'string' } }
+  },
+  required: [
+    'executive_summary',
+    'key_strengths',
+    'critical_gaps',
+    'key_observations',
+    'risks_and_vulnerabilities',
+    'improvement_opportunities',
+    'priority_action_plan',
+    'missing_or_unverified_info',
+    'consultation_agenda'
+  ]
+};
+
+/**
+ * Compact prompt for CPU-only Ollama models (t3a.medium, ~4.4 tok/s).
+ * Keeps the input small (~250-320 tokens) and asks for a terse report that
+ * normalizeOllamaReport() expands into the full BusinessHealthReport schema.
+ */
+function buildOllamaPrompt({ companyName, industry, turnoverBand, scores, notes, fileInfo }) {
+  const pillarLine = scores.pillar_scores
+    .map(p => `${p.pillar_name}: ${p.score}/${p.max_score} (${p.status})`)
+    .join('; ');
+  const notesText = (notes || '').trim().slice(0, 260);
+
+  return [
+    `Business: ${companyName} | Industry: ${industry} | Turnover: ${turnoverBand}`,
+    `Notes: ${notesText || 'None'}`,
+    `Document: ${fileInfo ? sanitizePii(fileInfo.filename) : 'None'}`,
+    `Overall score: ${scores.overall_score}/100 (${scores.risk_band})`,
+    `Pillars: ${pillarLine}`,
+    'Write a concise Indian MSME business health report as JSON. Use only the facts above. Do not change the score. Mention GST, TDS, ROC, working capital or cash flow only where relevant. Be brief: every string 12 words or fewer.',
+    'Fill exactly these keys:',
+    'executive_summary: 2 short sentences.',
+    'key_strengths: 2 items {title, explanation}.',
+    'critical_gaps: 2 items {pillar, finding, impact, severity}.',
+    'key_observations: 2 short strings.',
+    'risks_and_vulnerabilities: 2 items {risk_title, likelihood, impact_severity, mitigation}.',
+    'improvement_opportunities: 2 items {initiative, expected_outcome, timeframe}.',
+    'priority_action_plan: {immediate_30_days:[1 string], medium_term_60_days:[1 string], strategic_90_days:[1 string]}.',
+    'missing_or_unverified_info: 2 short strings.',
+    'consultation_agenda: 2 short strings.'
+  ].join('\n');
+}
+
+/**
+ * Expands a compact Ollama JSON reply into the full BusinessHealthReport schema.
+ * Any field the small model omits or returns malformed is filled from the
+ * deterministic synthetic baseline so the report never breaks the UI or PDF.
+ */
+function normalizeOllamaReport(aiReport, { companyName, industry, turnoverBand, scores, fileInfo, notes, reportId }) {
+  const baseline = generateSyntheticReport({ companyName, industry, turnoverBand, scores, fileInfo, notes, reportId });
+  const src = (aiReport && typeof aiReport === 'object' && !Array.isArray(aiReport)) ? aiReport : {};
+  const str = (v) => (typeof v === 'string' ? v.trim() : '');
+  const clampSeverity = (v) => {
+    const s = str(v).toLowerCase();
+    if (s.startsWith('high')) return 'High';
+    if (s.startsWith('low')) return 'Low';
+    return 'Medium';
+  };
+  const clampImpact = (v) => {
+    const s = str(v).toLowerCase();
+    if (s.startsWith('crit')) return 'Critical';
+    if (s.startsWith('min')) return 'Minor';
+    return 'Moderate';
+  };
+  const clampLikelihood = (v) => {
+    const s = str(v).toLowerCase();
+    if (s.startsWith('high')) return 'High';
+    if (s.startsWith('low')) return 'Low';
+    return 'Medium';
+  };
+  const asStringArray = (v) => (Array.isArray(v) ? v : [])
+    .map(item => {
+      if (typeof item === 'string') return item.trim();
+      if (item && typeof item === 'object') {
+        return str(item.text) || str(item.title) || str(item.finding) || str(item.description) || str(item.item);
+      }
+      return '';
+    })
+    .filter(Boolean);
+
+  const strengths = (Array.isArray(src.key_strengths) ? src.key_strengths : [])
+    .map(item => {
+      if (typeof item === 'string') {
+        const text = item.trim();
+        return { title: text.slice(0, 80) || 'Key Strength', explanation: text };
+      }
+      const o = item || {};
+      const title = str(o.title) || str(o.strength) || 'Key Strength';
+      const explanation = str(o.explanation) || str(o.description) || str(o.detail) || title;
+      return { title, explanation };
+    })
+    .filter(x => x.explanation);
+
+  const gaps = (Array.isArray(src.critical_gaps) ? src.critical_gaps : [])
+    .map(item => {
+      if (typeof item === 'string') {
+        return {
+          pillar: baseline.critical_gaps[0].pillar,
+          finding: item.trim(),
+          impact: 'May increase cost, compliance risk or cash-flow friction.',
+          severity: 'Medium'
+        };
+      }
+      const o = item || {};
+      return {
+        pillar: str(o.pillar) || str(o.pillar_name) || 'General Operations',
+        finding: str(o.finding) || str(o.gap) || str(o.title) || '',
+        impact: str(o.impact) || str(o.business_impact) || 'May increase cost, compliance risk or cash-flow friction.',
+        severity: clampSeverity(o.severity)
+      };
+    })
+    .filter(x => x.finding);
+
+  const observations = asStringArray(src.key_observations);
+
+  const risks = (Array.isArray(src.risks_and_vulnerabilities) ? src.risks_and_vulnerabilities : [])
+    .map(item => {
+      if (typeof item === 'string') {
+        return {
+          risk_title: item.trim().slice(0, 100) || 'Business Risk',
+          likelihood: 'Medium',
+          impact_severity: 'Moderate',
+          mitigation: 'Review monthly with a Book My Records advisor and set a clear control.'
+        };
+      }
+      const o = item || {};
+      return {
+        risk_title: str(o.risk_title) || str(o.risk) || str(o.title) || 'Business Risk',
+        likelihood: clampLikelihood(o.likelihood),
+        impact_severity: clampImpact(o.impact_severity || o.impact || o.severity),
+        mitigation: str(o.mitigation) || str(o.action) || 'Review monthly with a Book My Records advisor.'
+      };
+    })
+    .filter(x => x.risk_title);
+
+  const opportunities = (Array.isArray(src.improvement_opportunities) ? src.improvement_opportunities : [])
+    .map(item => {
+      if (typeof item === 'string') {
+        return { initiative: item.trim(), expected_outcome: 'Improves control and margins.', timeframe: '30 to 60 Days' };
+      }
+      const o = item || {};
+      return {
+        initiative: str(o.initiative) || str(o.title) || str(o.area) || '',
+        expected_outcome: str(o.expected_outcome) || str(o.outcome) || str(o.benefit) || '',
+        timeframe: str(o.timeframe) || str(o.timeline) || '30 to 60 Days'
+      };
+    })
+    .filter(x => x.initiative);
+
+  const planSrc = (src.priority_action_plan && typeof src.priority_action_plan === 'object' && !Array.isArray(src.priority_action_plan))
+    ? src.priority_action_plan
+    : {};
+  const pickPhase = (key) => {
+    const arr = asStringArray(planSrc[key]);
+    return arr.length ? arr : baseline.priority_action_plan[key];
+  };
+  const plan = {
+    immediate_30_days: pickPhase('immediate_30_days'),
+    medium_term_60_days: pickPhase('medium_term_60_days'),
+    strategic_90_days: pickPhase('strategic_90_days')
+  };
+
+  const missing = asStringArray(src.missing_or_unverified_info);
+  const agenda = asStringArray(src.consultation_agenda);
+  const summary = str(src.executive_summary);
+
+  return {
+    meta: {
+      ...baseline.meta,
+      company_name: companyName,
+      industry,
+      turnover_band: turnoverBand,
+      assessment_date: baseline.meta.assessment_date,
+      report_id: reportId
+    },
+    scores: {
+      overall_score: scores.overall_score,
+      risk_band: scores.risk_band,
+      pillar_scores: scores.pillar_scores.map(p => ({
+        pillar_name: p.pillar_name,
+        score: p.score,
+        max_score: p.max_score,
+        status: p.status
+      }))
+    },
+    executive_summary: summary.length >= 20 ? summary : baseline.executive_summary,
+    key_strengths: strengths.length ? strengths : baseline.key_strengths,
+    critical_gaps: gaps.length ? gaps : baseline.critical_gaps,
+    key_observations: observations.length ? observations : baseline.key_observations,
+    risks_and_vulnerabilities: risks.length ? risks : baseline.risks_and_vulnerabilities,
+    improvement_opportunities: opportunities.length ? opportunities : baseline.improvement_opportunities,
+    priority_action_plan: plan,
+    missing_or_unverified_info: missing.length ? missing : baseline.missing_or_unverified_info,
+    consultation_agenda: agenda.length ? agenda : baseline.consultation_agenda,
+    disclaimer: baseline.disclaimer
+  };
+}
+
 /**
  * Validates that an object conforms to the BusinessHealthReport JSON schema
  */
@@ -760,11 +1028,14 @@ function validateReportSchema(report) {
  * Calls the configured OpenAI-compatible AI provider (DeepSeek-compatible by default).
  * Provider, model, base URL and key all come from environment variables.
  */
-async function callAiApi(promptText, systemPrompt) {
+async function callAiApi(promptText, systemPrompt, options = {}) {
   return ai.callAiJson({
     system: systemPrompt || 'You are a senior consultant at Book My Records. Write a business finance, tax and operations report only. This is not a medical checkup. Use only facts in the user message, and do not invent figures, prices or legal outcomes. Return only the requested JSON object.',
     user: promptText,
-    timeoutMs: 120000
+    timeoutMs: options.timeoutMs || 120000,
+    schema: options.schema || null,
+    numPredict: options.numPredict || null,
+    numCtx: options.numCtx || 2048
   });
 }
 
@@ -823,19 +1094,52 @@ module.exports = async function handler(req, res) {
     // 4. Determine AI execution mode (live OpenAI-compatible provider vs synthetic fallback)
     let finalReport = null;
     let engineSource = 'synthetic_generator';
+    let aiTelemetry = null;
 
     if (ai.isAiEnabled()) {
       try {
-        const prompt = buildGeminiPrompt({
-          companyName: company_name,
-          industry,
-          turnoverBand: turnover_band,
-          scores: scoringResult,
-          notes,
-          fileInfo: file
-        });
+        const ollamaMode = ai.isOllamaMode();
+        const prompt = ollamaMode
+          ? buildOllamaPrompt({
+              companyName: company_name,
+              industry,
+              turnoverBand: turnover_band,
+              scores: scoringResult,
+              notes,
+              fileInfo: file
+            })
+          : buildGeminiPrompt({
+              companyName: company_name,
+              industry,
+              turnoverBand: turnover_band,
+              scores: scoringResult,
+              notes,
+              fileInfo: file
+            });
 
-        const aiReport = await callAiApi(prompt);
+        let aiReport = ollamaMode
+          ? await callAiApi(prompt, OLLAMA_SYSTEM_PROMPT, { schema: OLLAMA_REPORT_SCHEMA, numPredict: 900, numCtx: 2048, timeoutMs: 300000 })
+          : await callAiApi(prompt);
+
+        if (ollamaMode) {
+          const src = (aiReport && typeof aiReport === 'object' && !Array.isArray(aiReport)) ? aiReport : {};
+          const hasUsableContent = !!(String(src.executive_summary || '').trim() ||
+            (Array.isArray(src.key_strengths) && src.key_strengths.length) ||
+            (Array.isArray(src.critical_gaps) && src.critical_gaps.length) ||
+            (Array.isArray(src.key_observations) && src.key_observations.length));
+          if (!hasUsableContent) {
+            throw new Error('Ollama returned JSON without usable report content');
+          }
+          aiReport = normalizeOllamaReport(aiReport, {
+            companyName: company_name,
+            industry,
+            turnoverBand: turnover_band,
+            scores: scoringResult,
+            fileInfo: file,
+            notes,
+            reportId
+          });
+        }
 
         // Enforce deterministic scores even if the AI attempted modification
         aiReport.scores = {
@@ -855,6 +1159,8 @@ module.exports = async function handler(req, res) {
         if (validateReportSchema(aiReport)) {
           finalReport = aiReport;
           engineSource = ai.getEngineLabel();
+          aiTelemetry = ai.getLastCallMeta();
+          if (aiTelemetry) console.log('[Analyze] AI telemetry:', JSON.stringify(aiTelemetry));
         } else {
           console.warn('AI response failed strict schema validation. Falling back to synthetic generator.');
         }
@@ -883,7 +1189,8 @@ module.exports = async function handler(req, res) {
       compliance: 'DPDP Act 2023 & IT Act 2000 — AI-assisted assessment, documents processed in memory only',
       processed_at: new Date().toISOString(),
       document_attached: !!file,
-      report_id: reportId
+      report_id: reportId,
+      ...(aiTelemetry ? { ai_telemetry: aiTelemetry } : {})
     };
 
     // Return HTTP 200 with complete report
@@ -908,4 +1215,7 @@ module.exports.evaluateInternalCriteria = evaluateInternalCriteria;
 module.exports.generateSyntheticReport = generateSyntheticReport;
 module.exports.validateReportSchema = validateReportSchema;
 module.exports.buildGeminiPrompt = buildGeminiPrompt;
+module.exports.buildOllamaPrompt = buildOllamaPrompt;
+module.exports.OLLAMA_REPORT_SCHEMA = OLLAMA_REPORT_SCHEMA;
+module.exports.normalizeOllamaReport = normalizeOllamaReport;
 module.exports.callAiApi = callAiApi;

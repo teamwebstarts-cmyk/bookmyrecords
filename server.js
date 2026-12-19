@@ -401,7 +401,7 @@ const server = http.createServer(async (req, res) => {
             priority: 'High',
           },
           {
-            title: 'Virtual CFO & Bank-Ready CMA Preparation',
+            title: 'Bank-Ready CMA & Financial Project Reports',
             description: 'Prepare investor/bank-grade monthly MIS and CMA projections to support credit limit expansion.',
             priority: 'Medium',
           },
@@ -534,6 +534,31 @@ const server = http.createServer(async (req, res) => {
 
     const ext = path.extname(safePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+
+    // When BMR_REMOTE_API_URL is set (e.g. local frontend talking to the EC2 API),
+    // inject the API base into served HTML pages so checkup.js and bmr-chatbot.js
+    // call the remote backend instead of the local origin.
+    const remoteApiUrl = String(process.env.BMR_REMOTE_API_URL || '').trim().replace(/\/+$/, '');
+    if (ext === '.html' && remoteApiUrl) {
+      try {
+        let html = fs.readFileSync(safePath, 'utf8');
+        const safeUrl = JSON.stringify(remoteApiUrl).replace(/</g, '\\u003c');
+        const snippet = `<script>window.BMR_API_URL=${safeUrl};window.BMR_CHAT_CONFIG=Object.assign({},window.BMR_CHAT_CONFIG||{},{apiBase:${safeUrl}});</script>`;
+        if (/<\/head>/i.test(html)) {
+          html = html.replace(/<\/head>/i, `${snippet}\n</head>`);
+        } else {
+          html = snippet + html;
+        }
+        const buf = Buffer.from(html, 'utf8');
+        res.writeHead(200, {
+          'Content-Type': contentType,
+          'Content-Length': buf.length,
+          'Cache-Control': 'no-store'
+        });
+        res.end(buf);
+        return;
+      } catch (_) { /* fall through to static stream */ }
+    }
 
     res.writeHead(200, {
       'Content-Type': contentType,

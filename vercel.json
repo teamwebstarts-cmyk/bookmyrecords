@@ -17,7 +17,7 @@
   "rewrites": [
     {
       "source": "/api/:match*",
-      "destination": "https://bookmyrecords-api.onrender.com/api/:match*"
+      "destination": "http://13.200.61.234:4321/api/:match*"
     },
     {
       "source": "/_next/:match*",
