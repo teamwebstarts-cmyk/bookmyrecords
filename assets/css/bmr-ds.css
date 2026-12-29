@@ -8714,3 +8714,97 @@ footer .footer-btm .footer-credit p a:hover {
   color: #60a5fa;
   text-decoration: underline;
 }
+
+/* ==========================================================================
+   Horizontal Overflow Guard & Uniform Responsive Team Cards
+   ========================================================================== */
+html,
+body {
+  overflow-x: clip !important;
+  max-width: 100%;
+}
+
+.bmr-contact-section,
+#home-contact-cta {
+  overflow-x: clip;
+}
+
+#home-contact-cta .container-fluid > .row,
+.bmr-contact-section .container-fluid > .row {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+#our-people .our-people-cards > [class*="col-"] {
+  display: flex;
+}
+
+#our-people .people-card1 {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+#our-people .people-card1 .people-flip-box-layer.people-flip-box-front {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+#our-people .people-card1 .people-flip-box-front .people-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background-color: #eef4fb;
+  flex-shrink: 0;
+}
+
+#our-people .people-card1 .people-flip-box-front .people-img img,
+#our-people .people-card1 .people-flip-box-layer .people-img img {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: block;
+  object-fit: cover !important;
+  object-position: center top !important;
+  border-radius: 0 !important;
+}
+
+#our-people .people-card1 .people-flip-box-layer.people-flip-box-front .content {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 18px 20px !important;
+}
+
+@media (max-width: 991px) {
+  #our-people .container-fluid.one,
+  #home-contact-cta .container-fluid.one {
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+  }
+
+  #our-people .our-people-cards {
+    --bs-gutter-x: 1.25rem;
+    --bs-gutter-y: 1.5rem;
+  }
+}
+
+@media (max-width: 575px) {
+  #our-people .container-fluid.one,
+  #home-contact-cta .container-fluid.one {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  #our-people .people-card1 {
+    max-width: 360px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
